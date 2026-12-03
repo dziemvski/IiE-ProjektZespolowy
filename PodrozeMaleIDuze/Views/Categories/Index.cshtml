@@ -1,0 +1,52 @@
+﻿@model IReadOnlyList<PodrozeMaleIDuze.Models.Entities.Category>
+
+@{
+    ViewData["Title"] = "Kategorie";
+}
+
+<h1>Kategorie</h1>
+
+<div asp-validation-summary="ModelOnly" role="alert"></div>
+
+<h2>Dodaj kategorię</h2>
+
+<form asp-controller="Categories" asp-action="Create" method="post">
+    <label for="newCategory">Nazwa kategorii</label>
+    <input id="newCategory"
+           name="name"
+           type="text"
+           maxlength="50"
+           required />
+
+    <button type="submit">Dodaj</button>
+</form>
+
+
+@if (Model.Count == 0)
+{
+    <p>Brak kategorii.</p>
+}
+else
+{
+    <ul>
+        @foreach (var category in Model)
+        {
+
+            <li>
+                <form asp-controller="Categories"
+                      asp-action="Update"
+                      asp-route-id="@category.Id"
+                      method="post">
+                    <input type="text"
+                           name="name"
+                           value="@category.Name"
+                           maxlength="50"
+                           aria-label="Nazwa kategorii"
+                           required />
+                    <button type="submit">Zapisz</button>
+                </form>
+            </li>
+
+        }
+    </ul>
+}
