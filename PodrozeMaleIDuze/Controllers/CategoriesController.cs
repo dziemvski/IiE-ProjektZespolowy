@@ -34,4 +34,27 @@ public class CategoriesController(ICategoryService categoryService) : Controller
         return View(nameof(Index), await categoryService.GetAllAsync());
     }
 
+
+    [HttpPost("Update/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(int id, [FromForm] string? name)
+    {
+        var result = await categoryService.UpdateAsync(id, name);
+
+        if (result == CategorySaveResult.NotFound)
+            return NotFound();
+
+        if (result == CategorySaveResult.Success)
+            return RedirectToAction(nameof(Index));
+
+        var message = result == CategorySaveResult.DuplicateName
+            ? "Kategoria o takiej nazwie już istnieje."
+            : "Nazwa musi mieć od 1 do 50 znaków.";
+
+        ModelState.AddModelError(string.Empty, message);
+
+        return View(nameof(Index), await categoryService.GetAllAsync());
+    }
+
+
 }

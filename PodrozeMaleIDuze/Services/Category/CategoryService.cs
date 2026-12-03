@@ -47,4 +47,43 @@ public class CategoryService(AppDbContext context) : ICategoryService
         return CategorySaveResult.Success;
     }
 
+
+    public async Task<CategorySaveResult> UpdateAsync(int id, string? name)
+    {
+        var category = await context.Categories.FindAsync(id);
+
+        if (category is null)
+            return CategorySaveResult.NotFound;
+
+        var cleanedName = name?.Trim();
+
+        if (string.IsNullOrWhiteSpace(cleanedName) || cleanedName.Length > 50)
+            return CategorySaveResult.InvalidName;
+
+        var exists = await context.Categories
+            .AnyAsync(c => c.Id != id &&
+                           c.Name.ToLower() == cleanedName.ToLower());
+
+        if (exists)
+            return CategorySaveResult.DuplicateName;
+
+        category.Name = cleanedName;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation
+            })
+        {
+            return CategorySaveResult.DuplicateName;
+        }
+
+        return CategorySaveResult.Success;
+    }
+
+
 }
