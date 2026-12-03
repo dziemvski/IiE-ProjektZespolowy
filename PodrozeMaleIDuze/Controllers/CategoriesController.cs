@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Services.Category;
+using static PodrozeMaleIDuze.Services.Category.ICategoryService;
 
 namespace PodrozeMaleIDuze.Controllers;
 
@@ -14,4 +15,23 @@ public class CategoriesController(ICategoryService categoryService) : Controller
     {
         return View(await categoryService.GetAllAsync());
     }
+
+    [HttpPost("Create")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create([FromForm] string? name)
+    {
+        var result = await categoryService.CreateAsync(name);
+
+        if (result == CategorySaveResult.Success)
+            return RedirectToAction(nameof(Index));
+
+        var message = result == CategorySaveResult.DuplicateName
+            ? "Kategoria o takiej nazwie już istnieje."
+            : "Nazwa musi mieć od 1 do 50 znaków.";
+
+        ModelState.AddModelError(string.Empty, message);
+
+        return View(nameof(Index), await categoryService.GetAllAsync());
+    }
+
 }
