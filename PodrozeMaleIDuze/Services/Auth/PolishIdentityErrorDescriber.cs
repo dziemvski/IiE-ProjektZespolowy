@@ -46,6 +46,12 @@ public class PolishIdentityErrorDescriber : IdentityErrorDescriber
     public override IdentityError UserNotInRole(string role) =>
         Error(nameof(UserNotInRole), $"Użytkownik nie ma roli {role}.");
 
+    public override IdentityError InvalidToken() =>
+        Error(nameof(InvalidToken), "Link do resetu hasła jest nieprawidłowy lub wygasł. Wygeneruj nowy.");
+
+    public override IdentityError PasswordMismatch() =>
+        Error(nameof(PasswordMismatch), "Nieprawidłowe hasło.");
+
     public override IdentityError UserLockoutNotEnabled() =>
         Error(nameof(UserLockoutNotEnabled), "Blokada nie jest włączona dla tego użytkownika.");
 
