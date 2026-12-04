@@ -1,0 +1,26 @@
+@{
+  var code = ViewData["Code"] as int? ?? 500;
+  var (title, highlight, message) = code switch
+  {
+    404 => ("Nie znaleziono", "strony", "Strona, której szukasz, nie istnieje albo została przeniesiona."),
+    403 => ("Brak", "uprawnień", "Nie masz dostępu do tej strony."),
+    401 => ("Wymagane", "logowanie", "Zaloguj się, żeby zobaczyć tę stronę."),
+    >= 500 => ("Coś poszło", "nie tak", "Wystąpił błąd po naszej stronie. Spróbuj ponownie za chwilę."),
+    _ => ("Wystąpił", "błąd", "Nie udało się wykonać tego żądania.")
+  };
+  ViewData["Title"] = $"Błąd {code}";
+  Layout = "_AuthLayout";
+}
+
+<div class="card">
+  <p class="eyebrow">Błąd @code</p>
+  <h1>@title <em>@highlight</em></h1>
+  <p class="lead">@message</p>
+
+  <a class="submit" asp-controller="Home" asp-action="Index">
+    Wróć na stronę główną
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </svg>
+  </a>
+</div>
