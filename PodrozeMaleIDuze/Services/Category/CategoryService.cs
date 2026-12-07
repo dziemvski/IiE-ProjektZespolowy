@@ -1,89 +1,74 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using PodrozeMaleIDuze.Data;
-using EntityCategory = PodrozeMaleIDuze.Models.Entities.Category;
 using Npgsql;
+using PodrozeMaleIDuze.Data;
+using PodrozeMaleIDuze.Models.ViewModels.Categories;
+using EntityCategory = PodrozeMaleIDuze.Models.Entities.Category;
 using static PodrozeMaleIDuze.Services.Category.ICategoryService;
 
 namespace PodrozeMaleIDuze.Services.Category;
 
 public class CategoryService(AppDbContext context) : ICategoryService
 {
-    public async Task<IReadOnlyList<EntityCategory>> GetAllAsync()
+    public async Task<IReadOnlyList<CategoryViewModel>> GetAllAsync()
     {
         return await context.Categories
             .AsNoTracking()
             .OrderBy(c => c.Name)
-            .ToListAsync();
-    }
-
-    public async Task<CategorySaveResult> CreateAsync(string? name)
-    {
-        var cleanedName = name?.Trim();
-
-        if (string.IsNullOrWhiteSpace(cleanedName) || cleanedName.Length > 50)
-            return CategorySaveResult.InvalidName;
-
-        var exists = await context.Categories
-            .AnyAsync(c => c.Name.ToLower() == cleanedName.ToLower());
-
-        if (exists)
-            return CategorySaveResult.DuplicateName;
-
-        context.Categories.Add(new EntityCategory { Name = cleanedName });
-
-        try
-        {
-            await context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (
-            ex.InnerException is PostgresException
+            .Select(c => new CategoryViewModel
             {
-                SqlState: PostgresErrorCodes.UniqueViolation
-            })
-        {
-            return CategorySaveResult.DuplicateName;
-        }
-
-        return CategorySaveResult.Success;
+                Id = c.Id,
+                Name = c.Name,
+                PlacesCount = c.Places.Count
+            }).ToListAsync();
     }
 
+    public async Task<CategorySaveResult> CreateAsync(CategoryFormViewModel model)
+    {
+        var name = model.Name.Trim();
 
-    public async Task<CategorySaveResult> UpdateAsync(int id, string? name)
+        if (await NameExistsAsync(name))
+            return CategorySaveResult.DuplicateName;
+
+        context.Categories.Add(new EntityCategory { Name = name });
+
+        return await SaveAsync();
+    }
+
+    public async Task<CategorySaveResult> UpdateAsync(int id, CategoryFormViewModel model)
     {
         var category = await context.Categories.FindAsync(id);
-
         if (category is null)
             return CategorySaveResult.NotFound;
 
-        var cleanedName = name?.Trim();
+        var name = model.Name.Trim();
 
-        if (string.IsNullOrWhiteSpace(cleanedName) || cleanedName.Length > 50)
-            return CategorySaveResult.InvalidName;
-
-        var exists = await context.Categories
-            .AnyAsync(c => c.Id != id &&
-                           c.Name.ToLower() == cleanedName.ToLower());
-
-        if (exists)
+        if (await NameExistsAsync(name, excludeId: id))
             return CategorySaveResult.DuplicateName;
 
-        category.Name = cleanedName;
+        category.Name = name;
 
+        return await SaveAsync();
+    }
+
+    private Task<bool> NameExistsAsync(string name, int? excludeId = null)
+    {
+        var lowered = name.ToLower();
+
+        return context.Categories.AnyAsync(c =>
+            c.Id != excludeId && c.Name.ToLower() == lowered);
+    }
+
+    private async Task<CategorySaveResult> SaveAsync()
+    {
         try
         {
             await context.SaveChangesAsync();
+            return CategorySaveResult.Success;
         }
         catch (DbUpdateException ex) when (
-            ex.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation
-            })
+            ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             return CategorySaveResult.DuplicateName;
         }
-
-        return CategorySaveResult.Success;
     }
-
-
 }
