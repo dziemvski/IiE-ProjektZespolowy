@@ -28,6 +28,7 @@
         {
             @if (User.IsInRole(Roles.User))
             {
+                <a asp-controller="Saved" asp-action="Index" class="nav-pill nav-pill-outline">Zapisane miejsca</a>
                 <a asp-controller="Trips" asp-action="Index" class="nav-pill nav-pill-outline">Moje trasy</a>
             }
 

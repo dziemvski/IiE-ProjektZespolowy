@@ -1,6 +1,97 @@
 ﻿@{ ViewData["Title"] = "Zapisane miejsca"; }
 
-<div class="page-placeholder">
-    <h2>Zapisane miejsca</h2>
-    <p>Tu powstanie nowy widok.</p>
+@model PodrozeMaleIDuze.Models.ViewModels.Saved.SavedPlacesViewModel
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/saved.css" asp-append-version="true"/>
+}
+
+<div class="saved-page">
+    <header class="saved-heading">
+        <p class="saved-eyebrow">TWOJA KOLEKCJA</p>
+        <h1>Zapisane miejsca</h1>
+        <p class="saved-intro">Miejsca, do których chcesz wrócić, i te, które już odwiedziłeś.</p>
+    </header>
+
+    <section class="saved-section" aria-labelledby="to-visit-title">
+        <div class="saved-section-heading">
+            <div>
+                <p class="saved-eyebrow">NA PÓŹNIEJ</p>
+                <h2 id="to-visit-title">Do odwiedzenia <span>@Model.ToVisit.Count</span></h2>
+            </div>
+        </div>
+
+        @if (Model.ToVisit.Count == 0)
+        {
+            <p class="saved-empty">Nie masz jeszcze zapisanych miejsc do odwiedzenia.</p>
+        }
+        else
+        {
+            <div class="saved-grid">
+                @foreach (var place in Model.ToVisit)
+                {
+                    <article class="saved-card">
+                        @if (place.ImageUrl is not null)
+                        {
+                            <img class="saved-card-image" src="@place.ImageUrl" alt="Zdjęcie miejsca: @place.Name" loading="lazy"/>
+                        }
+                        else
+                        {
+                            <div class="saved-card-image saved-card-image-empty" aria-hidden="true">✦</div>
+                        }
+                        <div class="saved-card-content">
+                            <p class="saved-card-meta">@place.CategoryName <span>·</span> @place.CityName</p>
+                            <h3>@place.Name</h3>
+                            @if (!string.IsNullOrWhiteSpace(place.Description))
+                            {
+                                <p class="saved-card-description">@place.Description</p>
+                            }
+                            <p class="saved-card-date">Zapisano @place.SavedAt.ToLocalTime().ToString("dd.MM.yyyy")</p>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="saved-section" aria-labelledby="visited-title">
+        <div class="saved-section-heading">
+            <div>
+                <p class="saved-eyebrow">TWOJE WSPOMNIENIA</p>
+                <h2 id="visited-title">Odwiedzone <span>@Model.Visited.Count</span></h2>
+            </div>
+        </div>
+
+        @if (Model.Visited.Count == 0)
+        {
+            <p class="saved-empty">Odwiedzone miejsca pojawią się tutaj.</p>
+        }
+        else
+        {
+            <div class="saved-grid">
+                @foreach (var place in Model.Visited)
+                {
+                    <article class="saved-card saved-card-visited">
+                        @if (place.ImageUrl is not null)
+                        {
+                            <img class="saved-card-image" src="@place.ImageUrl" alt="Zdjęcie miejsca: @place.Name" loading="lazy"/>
+                        }
+                        else
+                        {
+                            <div class="saved-card-image saved-card-image-empty" aria-hidden="true">✓</div>
+                        }
+                        <div class="saved-card-content">
+                            <p class="saved-card-meta">@place.CategoryName <span>·</span> @place.CityName</p>
+                            <h3>@place.Name</h3>
+                            @if (!string.IsNullOrWhiteSpace(place.Description))
+                            {
+                                <p class="saved-card-description">@place.Description</p>
+                            }
+                            <p class="saved-card-date">Odwiedzono @(place.VisitedAt?.ToLocalTime().ToString("dd.MM.yyyy"))</p>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
 </div>

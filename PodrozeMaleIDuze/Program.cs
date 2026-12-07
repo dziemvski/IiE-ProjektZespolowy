@@ -5,6 +5,8 @@ using PodrozeMaleIDuze.Models;
 using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
+using PodrozeMaleIDuze.Services.PlaceImage;
+using PodrozeMaleIDuze.Services.SavedPlace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +50,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IPlaceImageService, PlaceImageService>();
+builder.Services.AddScoped<ISavedPlaceService, SavedPlaceService>();
 
 var app = builder.Build();
 
@@ -63,6 +67,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
