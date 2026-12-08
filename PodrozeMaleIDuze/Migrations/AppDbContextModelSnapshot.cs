@@ -154,7 +154,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.ApplicationUser", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
@@ -244,7 +244,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Category", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -265,7 +265,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.City", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.City", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -291,7 +291,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("Cities");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Place", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Place", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -341,7 +341,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("Places");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.PlaceImage", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.PlaceImage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -372,7 +372,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("PlaceImages");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Promotion", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Promotion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -400,7 +400,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("Promotions");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.SavedPlace", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.SavedPlace", b =>
                 {
                     b.Property<string>("UserId")
                         .HasColumnType("text");
@@ -424,7 +424,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("SavedPlaces");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Trip", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Trip", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -441,6 +441,9 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<double?>("DistanceKm")
+                        .HasColumnType("double precision");
 
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
@@ -461,7 +464,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.ToTable("Trips");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.TripPlace", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.TripPlace", b =>
                 {
                     b.Property<int>("TripId")
                         .HasColumnType("integer");
@@ -490,7 +493,7 @@ namespace PodrozeMaleIDuze.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", null)
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -499,7 +502,7 @@ namespace PodrozeMaleIDuze.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", null)
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -514,7 +517,7 @@ namespace PodrozeMaleIDuze.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", null)
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -523,16 +526,16 @@ namespace PodrozeMaleIDuze.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", null)
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.ApplicationUser", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.ApplicationUser", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.City", "ManagedCity")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.City", "ManagedCity")
                         .WithMany("Admins")
                         .HasForeignKey("ManagedCityId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -540,21 +543,21 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("ManagedCity");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Place", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Place", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.Category", "Category")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Category", "Category")
                         .WithMany("Places")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("PodrozeMaleIDuze.Models.City", "City")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.City", "City")
                         .WithMany("Places")
                         .HasForeignKey("CityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", "CreatedByUser")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", "CreatedByUser")
                         .WithMany("CreatedPlaces")
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -567,9 +570,9 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.PlaceImage", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.PlaceImage", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.Place", "Place")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Place", "Place")
                         .WithMany("Images")
                         .HasForeignKey("PlaceId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -578,9 +581,9 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("Place");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Promotion", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Promotion", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.Place", "Place")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Place", "Place")
                         .WithMany("Promotions")
                         .HasForeignKey("PlaceId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -589,15 +592,15 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("Place");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.SavedPlace", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.SavedPlace", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.Place", "Place")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Place", "Place")
                         .WithMany("SavedBy")
                         .HasForeignKey("PlaceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", "User")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", "User")
                         .WithMany("SavedPlaces")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -608,9 +611,9 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Trip", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Trip", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.ApplicationUser", "User")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.ApplicationUser", "User")
                         .WithMany("Trips")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -619,15 +622,15 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.TripPlace", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.TripPlace", b =>
                 {
-                    b.HasOne("PodrozeMaleIDuze.Models.Place", "Place")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Place", "Place")
                         .WithMany("TripPlaces")
                         .HasForeignKey("PlaceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("PodrozeMaleIDuze.Models.Trip", "Trip")
+                    b.HasOne("PodrozeMaleIDuze.Models.Entities.Trip", "Trip")
                         .WithMany("TripPlaces")
                         .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -638,7 +641,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("Trip");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.ApplicationUser", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.ApplicationUser", b =>
                 {
                     b.Navigation("CreatedPlaces");
 
@@ -647,19 +650,19 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("Trips");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Category", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Category", b =>
                 {
                     b.Navigation("Places");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.City", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.City", b =>
                 {
                     b.Navigation("Admins");
 
                     b.Navigation("Places");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Place", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Place", b =>
                 {
                     b.Navigation("Images");
 
@@ -670,7 +673,7 @@ namespace PodrozeMaleIDuze.Migrations
                     b.Navigation("TripPlaces");
                 });
 
-            modelBuilder.Entity("PodrozeMaleIDuze.Models.Trip", b =>
+            modelBuilder.Entity("PodrozeMaleIDuze.Models.Entities.Trip", b =>
                 {
                     b.Navigation("TripPlaces");
                 });
