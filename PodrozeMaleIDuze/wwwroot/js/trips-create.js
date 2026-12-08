@@ -41,7 +41,7 @@
 
     function render() {
         const selectedPlaces = selectedIds.map(byId).filter(Boolean);
-        
+
         hiddenInputsContainer.innerHTML = "";
         selectedPlaces.forEach((p, i) => {
             const inp = document.createElement("input");
@@ -50,17 +50,23 @@
             inp.value = p.id;
             hiddenInputsContainer.appendChild(inp);
         });
-        
+
         sourceButtons.forEach((btn) => {
             btn.classList.toggle("active", btn.dataset.source === source);
         });
-        
+
         catalogList.innerHTML = "";
         const filteredCatalog = places.filter((p) => {
             if (source === "saved" && !p.isSaved) return false;
             if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
             return true;
         });
+
+        if (filteredCatalog.length === 0) {
+            catalogList.innerHTML = places.length === 0
+                ? `<li class="catalog-empty">Brak miejsc w bazie. Miejsca dodaje administrator miasta.</li>`
+                : `<li class="catalog-empty">Brak miejsc pasujących do wyszukiwania.</li>`;
+        }
 
         filteredCatalog.forEach((p) => {
             const isAdded = selectedIds.includes(p.id);
@@ -77,7 +83,7 @@
             li.querySelector("button").addEventListener("click", () => togglePlace(p.id));
             catalogList.appendChild(li);
         });
-        
+
         document.getElementById("empty-stops-msg").style.display = selectedPlaces.length === 0 ? "block" : "none";
         stopsList.innerHTML = "";
         selectedPlaces.forEach((p, i) => {
@@ -94,9 +100,9 @@
             li.querySelector('[data-act="remove"]').addEventListener("click", () => togglePlace(p.id));
             stopsList.appendChild(li);
         });
-        
+
         document.getElementById("needs-route-hint").style.display = (!routed && selectedPlaces.length >= 2) ? "block" : "none";
-        
+
         const path = [];
         selectedPlaces.forEach((p, i) => {
             if (i === 0) {
@@ -116,7 +122,7 @@
         const mins = Math.max(1, Math.round((kmNum / 5) * 60));
 
         const isRoutedValid = routed && selectedPlaces.length >= 2;
-        
+
         const previewLine = document.getElementById("preview-polyline");
         previewLine.setAttribute("points", selectedPlaces.map((p) => `${p.mapX},${p.mapY}`).join(" "));
         previewLine.setAttribute("opacity", isRoutedValid ? "0" : "0.8");
@@ -128,7 +134,7 @@
         mainLine.setAttribute("points", routePointsStr);
         shadowLine.setAttribute("opacity", isRoutedValid ? "0.12" : "0");
         mainLine.setAttribute("opacity", isRoutedValid ? "1" : "0");
-        
+
         const summaryBadges = document.getElementById("routed-summary-badges");
         if (isRoutedValid) {
             summaryBadges.style.display = "flex";
@@ -137,7 +143,7 @@
         } else {
             summaryBadges.style.display = "none";
         }
-        
+
         markersLayer.innerHTML = "";
         places.forEach((p) => {
             const idx = selectedIds.indexOf(p.id);

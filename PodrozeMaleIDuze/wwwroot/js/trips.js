@@ -2,10 +2,12 @@
     const trips = window.__TRIPS_DATA__ || [];
     let activeTab = window.__INITIAL_TAB__ || "todo";
     let selectedId = window.__SELECTED_ID__;
+    let mode = "foot";
 
     const listContainer = document.getElementById("trips-list-container");
     const detailPanel = document.getElementById("trip-detail-panel");
     const tabButtons = document.querySelectorAll(".tab-btn");
+    const modeButtons = document.querySelectorAll(".mode-btn");
 
     const fmt = (n) => String(n).replace(".", ",");
 
@@ -27,7 +29,9 @@
 
         listContainer.innerHTML = "";
         if (inTab.length === 0) {
-            listContainer.innerHTML = `<div class="trips-empty-box">Brak tras w tej zakładce.</div>`;
+            listContainer.innerHTML = activeTab === "todo"
+                ? `<div class="trips-empty-box">Nie masz jeszcze zaplanowanych tras. Kliknij „Nowa trasa”, żeby dodać pierwszą.</div>`
+                : `<div class="trips-empty-box">Nie masz jeszcze zrobionych tras.</div>`;
             detailPanel.style.display = "none";
             return;
         }
@@ -58,17 +62,23 @@
         document.getElementById("detail-name").textContent = sel.name;
         document.getElementById("detail-desc").textContent = sel.description;
 
-
-        const mins = Math.round((sel.km / 5) * 60);
+        const speeds = {foot: 5, bike: 15, car: 30};
+        const mins = Math.round((sel.km / speeds[mode]) * 60);
         const duration = mins >= 60
             ? `${Math.floor(mins / 60)} h ${mins % 60} min`
             : `${mins} min`;
 
         document.getElementById("detail-distance-duration").textContent = `${fmt(sel.km)} km · ${duration}`;
 
+        modeButtons.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.mode === mode);
+        });
+
         const pointsStr = sel.stops.map((s) => `${s.mapX},${s.mapY}`).join(" ");
         document.getElementById("map-line-shadow").setAttribute("points", pointsStr);
-        document.getElementById("map-line-route").setAttribute("points", pointsStr);
+        const routeLine = document.getElementById("map-line-route");
+        routeLine.setAttribute("points", pointsStr);
+        routeLine.setAttribute("stroke-dasharray", mode === "foot" ? "2 8" : "none");
 
         const pinsLayer = document.getElementById("map-pins-layer");
         pinsLayer.innerHTML = "";
@@ -126,6 +136,13 @@
             activeTab = btn.dataset.tab;
             const first = getFilteredTrips()[0];
             if (first) selectedId = first.id;
+            render();
+        });
+    });
+
+    modeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            mode = btn.dataset.mode;
             render();
         });
     });
