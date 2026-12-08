@@ -19,14 +19,19 @@
             <p class="trips-lead">Plany na kolejne wyjścia i trasy, które już masz za sobą. Wyznacz przejście między
                 miejscami i pobierz trasę jako PDF.</p>
         </div>
-        <button type="button" class="btn-new-trip" disabled title="Dostępne po podłączeniu backendu">
+        <a asp-controller="Trips" asp-action="Create" class="btn-new-trip">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#F8B97A" stroke-width="2"
                  stroke-linecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14"></path>
             </svg>
             Nowa trasa
-        </button>
+        </a>
     </div>
+
+    @if (TempData["Success"] is string successMessage)
+    {
+        <p class="trips-flash" role="status">@successMessage</p>
+    }
 
     <div class="trips-stats-grid">
         <div class="stat-box">
@@ -109,12 +114,11 @@
                     Edytuj kolejność
                 </button>
 
-                @* TODO (branch z backendem): POST /Trips/ToggleComplete z AntiForgeryToken *@
-                <div class="detail-actions-end">
-                    <button type="button" id="btn-toggle-complete" class="btn-action-dark" disabled
-                            title="Dostępne po podłączeniu backendu">Oznacz jako zrobioną
-                    </button>
-                </div>
+                <form asp-controller="Trips" asp-action="ToggleComplete" method="post" class="detail-actions-end">
+                    <input type="hidden" name="id" id="toggle-trip-id"/>
+                    <input type="hidden" name="currentTab" id="toggle-current-tab"/>
+                    <button type="submit" id="btn-toggle-complete" class="btn-action-dark">Oznacz jako zrobioną</button>
+                </form>
             </div>
         </section>
     </div>

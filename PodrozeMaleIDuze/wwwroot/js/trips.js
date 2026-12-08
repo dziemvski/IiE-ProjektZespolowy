@@ -29,7 +29,9 @@
 
         listContainer.innerHTML = "";
         if (inTab.length === 0) {
-            listContainer.innerHTML = `<div class="trips-empty-box">Brak tras w tej zakładce.</div>`;
+            listContainer.innerHTML = activeTab === "todo"
+                ? `<div class="trips-empty-box">Nie masz jeszcze zaplanowanych tras. Kliknij „Nowa trasa”, żeby dodać pierwszą.</div>`
+                : `<div class="trips-empty-box">Nie masz jeszcze zrobionych tras.</div>`;
             detailPanel.style.display = "none";
             return;
         }
@@ -107,6 +109,9 @@
             `;
             stopsList.appendChild(li);
         });
+
+        document.getElementById("toggle-trip-id").value = sel.id;
+        document.getElementById("toggle-current-tab").value = activeTab;
 
         const toggleBtn = document.getElementById("btn-toggle-complete");
         if (sel.isCompleted) {

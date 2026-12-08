@@ -6,6 +6,7 @@ using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
+using PodrozeMaleIDuze.Services.Trip;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,6 +51,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ITripService, TripService>();
 
 var app = builder.Build();
 

@@ -1,0 +1,132 @@
+﻿@model PodrozeMaleIDuze.Models.ViewModels.Trips.CreateTripViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Nowa trasa";
+    var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    var placesJson = JsonSerializer.Serialize(Model.AvailablePlaces, jsonOptions);
+    var selectedJson = JsonSerializer.Serialize(Model.SelectedPlaceIds, jsonOptions);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/trips-create.css" asp-append-version="true" />
+}
+
+<div class="create-trip-wrapper">
+    <a asp-controller="Trips" asp-action="Index" class="back-link">← Moje trasy</a>
+    <h1 class="create-trip-h1">Nowa trasa</h1>
+    <p class="create-trip-lead">Nazwij trasę, dodaj miejsca z listy albo klikając na mapie, ułóż kolejność i wyznacz przejście po ulicach i ścieżkach.</p>
+
+    <form asp-controller="Trips" asp-action="Create" method="post" id="create-trip-form" class="create-trip-split">
+        @Html.AntiForgeryToken()
+        <div id="hidden-selected-inputs"></div>
+        
+        <div class="create-trip-left">
+            
+            <section class="form-card">
+                <h2 class="step-heading">
+                    <span class="step-badge">1</span>
+                    Dane trasy
+                </h2>
+
+                <label class="field-label">
+                    Nazwa trasy *
+                    <input asp-for="Name" id="input-trip-name" type="text" placeholder="np. Białystok w jeden dzień" class="text-input" />
+                </label>
+                <span asp-validation-for="Name" class="field-error" id="name-validation-msg"></span>
+
+                <label class="field-label">
+                    Opis (opcjonalnie)
+                    <textarea asp-for="Description" rows="2" placeholder="Krótko, co planujesz" class="text-area"></textarea>
+                </label>
+            </section>
+
+            <section class="form-card">
+                <h2 class="step-heading">
+                    <span class="step-badge">2</span>
+                    Dodaj miejsca
+                </h2>
+
+                <div class="catalog-filters">
+                    <label class="search-label">
+                        <span class="sr-only">Szukaj miejsca</span>
+                        <input type="search" id="place-search-input" placeholder="Szukaj miejsca…" class="search-pill-input" />
+                    </label>
+                    <div role="group" aria-label="Źródło miejsc" class="pill-switch">
+                        <button type="button" class="source-btn" data-source="saved">Zapisane</button>
+                        <button type="button" class="source-btn active" data-source="all">Wszystkie</button>
+                    </div>
+                </div>
+
+                <ul class="catalog-list" id="places-catalog-list"></ul>
+            </section>
+            
+            <section class="form-card">
+                <h2 class="step-heading">
+                    <span class="step-badge">3</span>
+                    Kolejność miejsc
+                </h2>
+
+                <div class="empty-stops-box" id="empty-stops-msg" style="display: none;">
+                    Dodaj co najmniej 2 miejsca, żeby wyznaczyć trasę.
+                </div>
+
+                <ol class="selected-stops-list" id="selected-stops-list"></ol>
+
+                <div class="route-controls-row">
+                    <button type="button" id="btn-compute-route" class="btn-route-accent">Wyznacz trasę</button>
+                </div>
+
+                <span class="hint-text" id="needs-route-hint" style="display: none;">
+                    Zmieniono miejsca lub kolejność: wyznacz trasę ponownie.
+                </span>
+                <span asp-validation-for="SelectedPlaceIds" class="field-error" id="stops-validation-msg"></span>
+            </section>
+            
+            <div class="form-submit-row">
+                <a asp-controller="Trips" asp-action="Index" class="btn-cancel">Anuluj</a>
+                <button type="submit" class="btn-save">Zapisz trasę</button>
+            </div>
+        </div>
+        
+        <section class="map-panel-card">
+            <div class="interactive-map-box">
+                <svg viewBox="0 0 600 420" preserveAspectRatio="none" width="100%" height="100%" class="map-bg-svg" aria-hidden="true">
+                    <rect x="200" y="180" width="80" height="60" rx="8" fill="#DCE5D3"></rect>
+                    <rect x="440" y="80" width="80" height="60" rx="8" fill="#DCE5D3"></rect>
+                    <rect x="80" y="80" width="80" height="60" rx="6" fill="#E3DED4"></rect>
+                    <rect x="320" y="280" width="80" height="60" rx="6" fill="#E3DED4"></rect>
+                    <path d="M60 0V420M180 0V420M300 0V420M420 0V420M540 0V420M0 60H600M0 160H600M0 260H600M0 360H600" stroke="#FFFFFF" stroke-width="9" fill="none"></path>
+                    <polyline id="preview-polyline" points="" fill="none" stroke="#6B6F6C" stroke-width="2" stroke-dasharray="6 6" opacity="0.8"></polyline>
+                    <polyline id="route-shadow-polyline" points="" fill="none" stroke="#1C2321" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0"></polyline>
+                    <polyline id="route-main-polyline" points="" fill="none" stroke="#E08A3C" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" opacity="0"></polyline>
+                </svg>
+
+                <div id="map-markers-layer"></div>
+
+                <div class="map-top-hint">Kliknij znacznik, aby dodać lub usunąć miejsce</div>
+
+                <div class="map-bottom-badges" id="routed-summary-badges" style="display: none;">
+                    <span class="badge-dark" id="routed-km-duration">0 km · 0 min</span>
+                    <span class="badge-light">Po ulicach i ścieżkach (OSRM)</span>
+                </div>
+
+                <span class="map-osm-copy">© OpenStreetMap contributors</span>
+            </div>
+
+            <div class="map-legend">
+                <span><i class="legend-dot-add"></i>miejsce do dodania</span>
+                <span><i class="legend-dot-in"></i>miejsce w trasie</span>
+                <span><i class="legend-line-preview"></i>podgląd kolejności</span>
+                <span><i class="legend-line-route"></i>wyznaczona trasa</span>
+            </div>
+        </section>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        window.__CREATE_PLACES__ = @Html.Raw(placesJson);
+        window.__INITIAL_SELECTED__ = @Html.Raw(selectedJson);
+    </script>
+    <script src="~/js/trips-create.js" asp-append-version="true"></script>
+}
