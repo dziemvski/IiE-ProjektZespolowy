@@ -47,8 +47,9 @@ public class TripsController(ITripService tripService) : Controller
                 return RedirectToAction(nameof(Index), new { tab = TripsViewModel.TodoTab, selectedId = tripId });
             }
 
-            ModelState.AddModelError(nameof(model.SelectedPlaceIds),
-                $"Trasa musi mieć co najmniej {TripService.MinPlacesInTrip} istniejące miejsca.");
+            ModelState.AddModelError(nameof(model.SelectedPlaceIds), result == TripSaveResult.TooManyPlaces
+                ? $"Trasa może mieć maksymalnie {TripService.MaxPlacesInTrip} miejsc."
+                : $"Trasa musi mieć co najmniej {TripService.MinPlacesInTrip} istniejące miejsca.");
         }
 
         model.AvailablePlaces = await tripService.GetPlacesCatalogAsync(CurrentUserId);
@@ -66,5 +67,23 @@ public class TripsController(ITripService tripService) : Controller
             return NotFound();
 
         return RedirectToAction(nameof(Index), new { tab = currentTab, selectedId = id });
+    }
+
+    // POST /Trips/CalculateRoute
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CalculateRoute([FromBody] RouteRequestViewModel request)
+    {
+        if (!ModelState.IsValid || !RouteModes.All.Contains(request.Mode))
+            return BadRequest();
+
+        var (result, route) = await tripService.GetRouteAsync(request.PlaceIds, request.Mode);
+
+        if (result != TripSaveResult.Success)
+            return BadRequest();
+
+        return route is null
+            ? StatusCode(StatusCodes.Status503ServiceUnavailable)
+            : Json(route);
     }
 }

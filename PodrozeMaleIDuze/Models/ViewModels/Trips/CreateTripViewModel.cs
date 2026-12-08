@@ -12,6 +12,7 @@ public class CreateTripViewModel
     public string? Description { get; set; }
 
     [MinLength(2, ErrorMessage = "Trasa musi mieć co najmniej 2 miejsca.")]
+    [MaxLength(25, ErrorMessage = "Trasa może mieć maksymalnie 25 miejsc.")]
     public List<int> SelectedPlaceIds { get; set; } = new();
 
     public List<PlaceCatalogItemViewModel> AvailablePlaces { get; set; } = new();
