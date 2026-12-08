@@ -79,6 +79,36 @@ public class AdminPanelController(IAdminUserService adminUserService) : Controll
         return View(nameof(Details), details);
     }
 
+    // POST /AdminPanel/ResetPassword/{id}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string id,
+        [Bind(Prefix = nameof(UserDetailsViewModel.ResetPassword))] ResetUserPasswordViewModel model)
+    {
+        const string fieldKey = $"{nameof(UserDetailsViewModel.ResetPassword)}.{nameof(ResetUserPasswordViewModel.NewPassword)}";
+
+        if (ModelState.IsValid)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = await adminUserService.ResetPasswordAsync(id, model.NewPassword, currentUserId);
+            if (result.Succeeded)
+            {
+                TempData["Success"] =
+                    "Ustawiono nowe hasło. Przekaż je użytkownikowi poza aplikacją. Został wylogowany ze wszystkich urządzeń.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(fieldKey, error.Description);
+        }
+
+        var details = await adminUserService.GetUserDetailsAsync(id);
+        if (details is null)
+            return NotFound();
+
+        return View(nameof(Details), details);
+    }
+
     private async Task<IActionResult> ShowPanelWithCreateErrors(CreateUserViewModel model)
     {
         var panel = await adminUserService.GetPanelAsync();

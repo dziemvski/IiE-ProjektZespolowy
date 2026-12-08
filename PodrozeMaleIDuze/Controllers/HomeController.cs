@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using PodrozeMaleIDuze.Models;
 
 namespace PodrozeMaleIDuze.Controllers;
 
@@ -42,6 +40,7 @@ public class HomeController : Controller
         return View();
     }
 
+    // GET /Home/StatusCode/{code}
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [ActionName("StatusCode")]
     [Route("Home/StatusCode/{code:int}")]
@@ -52,11 +51,5 @@ public class HomeController : Controller
 
         ViewData["Code"] = code;
         return View("StatusCode");
-    }
-
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

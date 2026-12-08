@@ -711,6 +711,12 @@ select.role:disabled {
     align-items: start;
 }
 
+.details-column {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
 .details-card {
     background: #fff;
     border: 1px solid var(--line);

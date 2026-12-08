@@ -14,4 +14,6 @@ public interface IAdminUserService
     Task<IdentityResult> CreateUserAsync(CreateUserViewModel model);
 
     Task<IdentityResult> UpdateUserAsync(string id, UpdateUserViewModel model, string currentUserId);
+
+    Task<IdentityResult> ResetPasswordAsync(string id, string newPassword, string currentUserId);
 }
