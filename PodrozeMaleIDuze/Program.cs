@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Data;
-using PodrozeMaleIDuze.Models;
 using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
+using PodrozeMaleIDuze.Services.Routing;
 using PodrozeMaleIDuze.Services.Trip;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,6 +46,14 @@ builder.Services.ConfigureApplicationCookie(options =>
             context.Response.Redirect(context.RedirectUri);
         return Task.CompletedTask;
     };
+});
+
+builder.Services.AddScoped<ITripService, TripService>();
+
+builder.Services.AddHttpClient<IRoutingService, OsrmRoutingService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PodrozeMaleIDuze/1.0 (projekt studencki)");
 });
 
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();

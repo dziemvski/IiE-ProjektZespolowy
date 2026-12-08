@@ -8,6 +8,7 @@ public interface ITripService
     {
         Success,
         NotEnoughPlaces,
+        TooManyPlaces,
         NotFound
     }
 
@@ -15,4 +16,5 @@ public interface ITripService
     Task<List<PlaceCatalogItemViewModel>> GetPlacesCatalogAsync(string userId);
     Task<(TripSaveResult Result, int TripId)> CreateAsync(string userId, CreateTripViewModel model);
     Task<TripSaveResult> ToggleCompleteAsync(int tripId, string userId);
+    Task<(TripSaveResult Result, RouteResultViewModel? Route)> GetRouteAsync(List<int> placeIds, string mode);
 }

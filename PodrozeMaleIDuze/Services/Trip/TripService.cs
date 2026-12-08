@@ -1,22 +1,18 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Data;
 using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Models.ViewModels.Trips;
+using PodrozeMaleIDuze.Services.Routing;
 using EntityTrip = PodrozeMaleIDuze.Models.Entities.Trip;
 using static PodrozeMaleIDuze.Services.Trip.ITripService;
 
 namespace PodrozeMaleIDuze.Services.Trip;
 
-public class TripService(AppDbContext context) : ITripService
+public class TripService(AppDbContext context, IRoutingService routingService) : ITripService
 {
     public const int MinPlacesInTrip = 2;
-
-    // TODO (krok 6): pozycje na mapie i km liczyć z Latitude/Longitude miejsc.
-    private static readonly (int X, int Y)[] TripMapPoints =
-        [(120, 250), (250, 180), (330, 120), (470, 95), (520, 270)];
-
-    private static readonly (int X, int Y)[] CatalogMapPoints =
-        [(60, 260), (180, 160), (300, 160), (420, 60), (540, 260), (420, 360), (180, 260), (300, 360)];
+    public const int MaxPlacesInTrip = 25;
 
     public async Task<TripsViewModel> GetUserTripsAsync(string userId, string tab, int? selectedId)
     {
@@ -49,50 +45,45 @@ public class TripService(AppDbContext context) : ITripService
             .Select(sp => sp.PlaceId)
             .ToListAsync();
 
-        var places = await context.Places
+        return await context.Places
             .AsNoTracking()
             .OrderBy(p => p.Name)
-            .Select(p => new { p.Id, p.Name, Category = p.Category.Name, City = p.City.Name })
+            .Select(p => new PlaceCatalogItemViewModel
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Category = p.Category.Name,
+                CityName = p.City.Name,
+                IsSaved = savedIds.Contains(p.Id),
+                Latitude = p.Latitude,
+                Longitude = p.Longitude
+            })
             .ToListAsync();
-
-        return places.Select((p, i) => new PlaceCatalogItemViewModel
-        {
-            Id = p.Id,
-            Name = p.Name,
-            Category = p.Category,
-            CityName = p.City,
-            IsSaved = savedIds.Contains(p.Id),
-            MapX = CatalogMapPoints[i % CatalogMapPoints.Length].X,
-            MapY = CatalogMapPoints[i % CatalogMapPoints.Length].Y
-        }).ToList();
     }
 
     public async Task<(TripSaveResult Result, int TripId)> CreateAsync(string userId, CreateTripViewModel model)
     {
-        // Najpierw usuwamy duplikaty i ID, których nie ma w bazie – serwer nie ufa danym z formularza.
-        var requestedIds = model.SelectedPlaceIds.Distinct().ToList();
+        var points = await LoadPointsInOrderAsync(model.SelectedPlaceIds);
 
-        var existingIds = await context.Places
-            .Where(p => requestedIds.Contains(p.Id))
-            .Select(p => p.Id)
-            .ToListAsync();
-
-        var placeIds = requestedIds.Where(existingIds.Contains).ToList();
-
-        if (placeIds.Count < MinPlacesInTrip)
+        if (points.Count < MinPlacesInTrip)
             return (TripSaveResult.NotEnoughPlaces, 0);
+        if (points.Count > MaxPlacesInTrip)
+            return (TripSaveResult.TooManyPlaces, 0);
+
+        var route = await routingService.GetRouteAsync(
+            points.Select(p => (p.Lat, p.Lng)).ToList(), RouteModes.Foot);
 
         var trip = new EntityTrip
         {
             Name = model.Name.Trim(),
             Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
             UserId = userId,
-            TripPlaces = placeIds
-                .Select((placeId, i) => new TripPlace { PlaceId = placeId, OrderNumber = i + 1 })
+            DistanceKm = route?.DistanceKm,
+            TripPlaces = points
+                .Select((p, i) => new TripPlace { PlaceId = p.Id, OrderNumber = i + 1 })
                 .ToList()
         };
 
-        // Jeden SaveChanges = trasa i jej miejsca zapisują się razem albo wcale.
         context.Trips.Add(trip);
         await context.SaveChangesAsync();
 
@@ -112,6 +103,35 @@ public class TripService(AppDbContext context) : ITripService
         return TripSaveResult.Success;
     }
 
+    public async Task<(TripSaveResult Result, RouteResultViewModel? Route)> GetRouteAsync(List<int> placeIds,
+        string mode)
+    {
+        var points = await LoadPointsInOrderAsync(placeIds);
+
+        if (points.Count < MinPlacesInTrip)
+            return (TripSaveResult.NotEnoughPlaces, null);
+        if (points.Count > MaxPlacesInTrip)
+            return (TripSaveResult.TooManyPlaces, null);
+
+        var route = await routingService.GetRouteAsync(points.Select(p => (p.Lat, p.Lng)).ToList(), mode);
+        return (TripSaveResult.Success, route);
+    }
+
+    private async Task<List<(int Id, double Lat, double Lng)>> LoadPointsInOrderAsync(IEnumerable<int> placeIds)
+    {
+        var ids = placeIds.Distinct().ToList();
+
+        var found = await context.Places
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Latitude, p.Longitude })
+            .ToDictionaryAsync(p => p.Id);
+
+        return ids
+            .Where(found.ContainsKey)
+            .Select(id => (id, found[id].Latitude, found[id].Longitude))
+            .ToList();
+    }
+
     private static TripItemViewModel MapToItem(EntityTrip trip)
     {
         var stops = trip.TripPlaces.OrderBy(tp => tp.OrderNumber).ToList();
@@ -122,18 +142,19 @@ public class TripService(AppDbContext context) : ITripService
             Name = trip.Name,
             City = stops.FirstOrDefault()?.Place.City.Name ?? string.Empty,
             Description = trip.Description ?? string.Empty,
-            Km = Math.Round(stops.Count * 1.4, 1), // TODO (krok 6): prawdziwy dystans
+            Km = trip.DistanceKm ?? 0,
             IsCompleted = trip.IsCompleted,
             DateLabel = trip.IsCompleted && trip.CompletedAt.HasValue
                 ? $"Zrobiona {trip.CompletedAt.Value.ToLocalTime():dd.MM.yyyy}"
                 : $"Utworzona {trip.CreatedAt.ToLocalTime():dd.MM.yyyy}",
-            Stops = stops.Select((tp, i) => new TripStopViewModel
+            Stops = stops.Select(tp => new TripStopViewModel
             {
+                PlaceId = tp.PlaceId,
                 OrderNumber = tp.OrderNumber,
                 Name = tp.Place.Name,
                 Category = tp.Place.Category.Name,
-                MapX = TripMapPoints[i % TripMapPoints.Length].X,
-                MapY = TripMapPoints[i % TripMapPoints.Length].Y
+                Latitude = tp.Place.Latitude,
+                Longitude = tp.Place.Longitude
             }).ToList()
         };
     }
