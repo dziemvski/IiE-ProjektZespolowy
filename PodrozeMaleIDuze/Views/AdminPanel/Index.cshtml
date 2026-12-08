@@ -4,9 +4,11 @@
 @{
     ViewData["Title"] = "Panel admina";
     var roleLabels = new Dictionary<string, string>
-    {
-        [Roles.User] = "Użytkownik", [Roles.CityAdmin] = "Admin miasta", [Roles.Admin] = "Admin"
-    };
+            {
+                [Roles.User] = "Użytkownik",
+                [Roles.CityAdmin] = "Admin miasta",
+                [Roles.Admin] = "Admin"
+            };
     int Count(string role) => Model.Users.Count(u => u.Role == role);
     var cityAdmins = Model.Users.Where(u => u.Role == Roles.CityAdmin).ToList();
     var adminCities = cityAdmins.SelectMany(u => u.Cities).Distinct().OrderBy(c => c).ToList();
@@ -14,14 +16,16 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 }
 
 <div class="admin">
     <p class="eyebrow">Administracja</p>
     <h1>Panel admina</h1>
-    <p class="lead">Nadawaj role użytkownikom i przypisuj adminom miast miasta, w których mogą dodawać i edytować
-        miejsca.</p>
+    <p class="lead">
+        Nadawaj role użytkownikom, przypisuj adminom miast miasta, w których mogą dodawać i edytować
+        miejsca, oraz zarządzaj kategoriami miejsc.
+    </p>
     @if (TempData["Success"] is string successMessage)
     {
         <p class="flash" role="status">@successMessage</p>
@@ -30,22 +34,26 @@
     <div class="stats">
         <div class="stat"><b>@Model.Users.Count</b><span>kont łącznie</span></div>
         <div class="stat"><b>@Count(Roles.User)</b><span><i class="dot-user"></i>użytkowników</span></div>
-        <div class="stat"><b>@Count(Roles.CityAdmin)</b><span><i
-                    class="dot-city"></i>adminów miast · @adminCities.Count miast</span></div>
+        <div class="stat">
+            <b>@Count(Roles.CityAdmin)</b><span>
+                <i class="dot-city"></i>adminów miast · @adminCities.Count miast
+            </span>
+        </div>
         <div class="stat"><b>@Count(Roles.Admin)</b><span><i class="dot-admin"></i>adminów</span></div>
     </div>
 
     <div class="tabs">
         <button type="button" data-tab="tabUsers" class="on">Użytkownicy</button>
         <button type="button" data-tab="tabCities">Miasta i ich admini</button>
+        <button type="button" data-tab="tabCategories">Kategorie</button>
     </div>
 
     <div id="tabUsers">
         <div class="toolbar">
             <label class="search">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round">
-                    <circle cx="11" cy="11" r="6.5"/>
-                    <path d="m20 20-4.2-4.2"/>
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m20 20-4.2-4.2" />
                 </svg>
                 <input id="q" placeholder="Szukaj po nazwie lub e-mailu…">
             </label>
@@ -57,7 +65,7 @@
             </div>
             <button class="btn-add" id="addUser" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
-                    <path d="M12 5v14M5 12h14"/>
+                    <path d="M12 5v14M5 12h14" />
                 </svg>
                 Nowy użytkownik
             </button>
@@ -75,11 +83,13 @@
                     <div class="user">
                         <span class="av">@user.UserName[..1].ToUpper()</span>
                         <div>
-                            <b>@user.UserName
+                            <b>
+                                @user.UserName
                                 @if (isMe)
                                 {
                                     <span class="you">to Ty</span>
-                                }</b>
+                                }
+                            </b>
                             <small>@user.Email</small>
                         </div>
                     </div>
@@ -97,8 +107,7 @@
                             <span class="na">— dotyczy tylko adminów miast</span>
                         }
                     </div>
-                    <span
-                        class="status @(user.IsEnabled ? "" : "off")">@(user.IsEnabled ? "Aktywny" : "Zablokowany")</span>
+                    <span class="status @(user.IsEnabled ? "" : "off")">@(user.IsEnabled ? "Aktywny" : "Zablokowany")</span>
                     <a asp-action="Details" asp-route-id="@user.Id" class="details-link">Szczegóły</a>
                 </div>
             }
@@ -109,7 +118,8 @@
         @if (adminCities.Count == 0)
         {
             <div class="table">
-                <div class="empty">Żadne miasto nie ma jeszcze admina. Nadaj komuś rolę „Admin miasta" w zakładce
+                <div class="empty">
+                    Żadne miasto nie ma jeszcze admina. Nadaj komuś rolę „Admin miasta" w zakładce
                     Użytkownicy.
                 </div>
             </div>
@@ -135,10 +145,50 @@
         }
     </div>
 
-    <partial name="_CreateUserDrawer" model="Model.NewUser"/>
+    <div id="tabCategories" hidden>
+        @if (TempData["CategoryError"] is string categoryError)
+        {
+            <p class="flash err" role="alert">@categoryError</p>
+        }
+
+        <div class="toolbar">
+            <form class="cat-add" asp-controller="AdminCategories" asp-action="Create" method="post">
+                <input name="Name" maxlength="50" required autocomplete="off"
+                       placeholder="Nazwa nowej kategorii, np. Zabytek" aria-label="Nazwa nowej kategorii">
+                <button class="btn-add" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Dodaj kategorię
+                </button>
+            </form>
+        </div>
+
+        <div class="table table-categories">
+            <div class="thead">
+                <span>Nazwa</span><span>Miejsca</span><span></span>
+            </div>
+            @if (Model.Categories.Count == 0)
+            {
+                <div class="empty">Brak kategorii. Dodaj pierwszą powyżej.</div>
+            }
+            @foreach (var category in Model.Categories)
+            {
+                <form class="tr" asp-controller="AdminCategories" asp-action="Update"
+                      asp-route-id="@category.Id" method="post">
+                    <input class="cat-name" name="Name" value="@category.Name"
+                           maxlength="50" required aria-label="Nazwa kategorii">
+                    <span class="status">@category.PlacesCount miejsc</span>
+                    <button type="submit" class="details-link" hidden>Zapisz</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <partial name="_CreateUserDrawer" model="Model.NewUser" />
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial"/>
+    <partial name="_ValidationScriptsPartial" />
     <script src="~/js/admin.js" asp-append-version="true"></script>
 }

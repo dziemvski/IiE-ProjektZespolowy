@@ -803,3 +803,70 @@ select.role:disabled {
 .form-errors.validation-summary-valid {
     display: none;
 }
+
+.table-categories .thead,
+.table-categories .tr {
+    grid-template-columns: minmax(220px, 1fr) 130px 100px;
+}
+
+.cat-add {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    gap: 10px;
+}
+
+.cat-add input,
+.cat-name {
+    flex: 1;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #fff;
+    outline: 0;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+
+.cat-add input {
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 15px;
+}
+
+.cat-name {
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    border-color: transparent;
+    background: transparent;
+    cursor: text;
+}
+
+.cat-name:hover {
+    border-color: var(--line);
+    background: #FBFAF7;
+}
+
+.cat-add input:focus,
+.cat-name:focus {
+    border-color: var(--peach);
+    box-shadow: 0 0 0 4px rgba(248, 185, 122, .18);
+    background: #fff;
+}
+
+.admin button.details-link {
+    background: #fff;
+    cursor: pointer;
+}
+
+.flash.err {
+    background: #FBEDEA;
+    border-color: #F0CFC8;
+    color: var(--err);
+}
+
+@media (max-width: 900px) {
+    .table-categories .tr {
+        grid-template-columns: 1fr;
+    }
+}

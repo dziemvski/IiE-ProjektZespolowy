@@ -1,18 +1,24 @@
 ﻿const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
-$$('.tabs button').forEach(btn => btn.addEventListener('click', () => {
-    $$('.tabs button').forEach(b => b.classList.toggle('on', b === btn));
-    $('#tabUsers').hidden = btn.dataset.tab !== 'tabUsers';
-    $('#tabCities').hidden = btn.dataset.tab !== 'tabCities';
-}));
+function showTab(id) {
+    $$('.tabs button').forEach(b => {
+        b.classList.toggle('on', b.dataset.tab === id);
+        $('#' + b.dataset.tab).hidden = b.dataset.tab !== id;
+    });
+}
+
+$$('.tabs button').forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+
+const hashTab = location.hash.slice(1);
+if (hashTab && $(`.tabs button[data-tab="${hashTab}"]`)) showTab(hashTab);
 
 let roleFilter = '';
 
 function applyFilter() {
     const query = $('#q').value.trim().toLowerCase();
     let visible = 0;
-    $$('.table .tr').forEach(row => {
+    $$('#tabUsers .tr').forEach(row => {
         const show = (!roleFilter || row.dataset.role === roleFilter)
             && row.querySelector('.user').textContent.toLowerCase().includes(query);
         row.hidden = !show;
@@ -85,3 +91,27 @@ $('#pwGen').addEventListener('click', () => {
 });
 
 if ($('#drawer').dataset.open === 'true') toggleDrawer(true);
+
+$$('.table-categories .tr').forEach(row => {
+    const input = row.querySelector('.cat-name');
+    const save = row.querySelector('button[type="submit"]');
+
+    input.addEventListener('input', () => {
+        save.hidden = input.value.trim() === input.defaultValue;
+    });
+
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            input.value = input.defaultValue;
+            save.hidden = true;
+            input.blur();
+        }
+    });
+
+    row.addEventListener('submit', e => {
+        if (input.value.trim() === input.defaultValue) {
+            e.preventDefault();
+            input.blur();
+        }
+    });
+});
