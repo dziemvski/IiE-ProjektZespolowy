@@ -369,11 +369,6 @@
     background: #EEEBE4;
 }
 
-.map-bg-svg {
-    position: absolute;
-    inset: 0;
-}
-
 .map-marker-btn {
     position: absolute;
     transform: translate(-50%, -50%);
@@ -441,14 +436,6 @@
     color: #6B6F6C;
 }
 
-.map-osm-copy {
-    position: absolute;
-    right: 10px;
-    bottom: 8px;
-    font-size: 10px;
-    color: #6B6F6C;
-}
-
 .map-legend {
     display: flex;
     gap: 16px;
@@ -500,4 +487,20 @@
     text-align: center;
     color: #6B6F6C;
     font-size: 14px;
+}
+
+.leaflet-host {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.trip-div-icon {
+    background: none;
+    border: none;
+}
+
+.map-top-hint,
+.map-bottom-badges {
+    z-index: 1;
 }

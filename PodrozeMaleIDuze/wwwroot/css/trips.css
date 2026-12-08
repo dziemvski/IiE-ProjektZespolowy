@@ -301,11 +301,6 @@
     border: 1px solid var(--line);
 }
 
-.detail-map-svg {
-    position: absolute;
-    inset: 0;
-}
-
 .map-pin {
     position: absolute;
     transform: translate(-50%, -50%);
@@ -348,15 +343,6 @@
     color: var(--muted);
 }
 
-.map-attribution {
-    position: absolute;
-    right: 10px;
-    bottom: 8px;
-    font-size: 10px;
-    color: var(--muted);
-}
-
-/* Lista przystanków */
 .stops-heading {
     font-size: 12px;
     font-weight: 600;
@@ -495,4 +481,19 @@
     border-radius: 12px;
     background: #DCE5D3;
     font-size: 14px;
+}
+
+.leaflet-host {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.trip-div-icon {
+    background: none;
+    border: none;
+}
+
+.map-badges {
+    z-index: 1;
 }
