@@ -22,26 +22,59 @@
     }
 
     <div class="details-grid">
-        <section class="details-card">
-            <h2>Dane konta</h2>
-            <dl class="details-list">
-                <dt>Imię</dt>
-                <dd>@Model.FirstName</dd>
-                <dt>Nazwisko</dt>
-                <dd>@Model.LastName</dd>
-                <dt>Nazwa użytkownika</dt>
-                <dd>@Model.UserName</dd>
-                <dt>E-mail</dt>
-                <dd>@Model.Email</dd>
-                <dt>Data urodzenia</dt>
-                <dd>@Model.DateOfBirth.ToString("dd.MM.yyyy")</dd>
-                @if (Model.Role == Roles.CityAdmin)
+        <div class="details-column">
+            <section class="details-card">
+                <h2>Dane konta</h2>
+                <dl class="details-list">
+                    <dt>Imię</dt>
+                    <dd>@Model.FirstName</dd>
+                    <dt>Nazwisko</dt>
+                    <dd>@Model.LastName</dd>
+                    <dt>Nazwa użytkownika</dt>
+                    <dd>@Model.UserName</dd>
+                    <dt>E-mail</dt>
+                    <dd>@Model.Email</dd>
+                    <dt>Data urodzenia</dt>
+                    <dd>@Model.DateOfBirth.ToString("dd.MM.yyyy")</dd>
+                    @if (Model.Role == Roles.CityAdmin)
+                    {
+                        <dt>Miasto</dt>
+                        <dd>@string.Join(", ", Model.Cities)</dd>
+                    }
+                </dl>
+            </section>
+
+            <form class="details-card" asp-action="ResetPassword" asp-route-id="@Model.Id" method="post"
+                  data-password-tools>
+                <h2>Reset hasła</h2>
+
+                <div class="fld"><span>Nowe hasło</span>
+                    <div class="pw">
+                        <input asp-for="ResetPassword.NewPassword" type="password" maxlength="64"
+                               autocomplete="new-password" aria-label="Nowe hasło" disabled="@isMe" data-pw-input>
+                        <button type="button" disabled="@isMe" data-pw-show>Pokaż</button>
+                        <button type="button" disabled="@isMe" data-pw-generate>Generuj</button>
+                    </div>
+                    <div class="meter"><i data-pw-meter></i></div>
+                    <small class="hint">Min. 8 znaków, w tym wielka i mała litera oraz cyfra. Skopiuj hasło przed
+                        zapisaniem i przekaż je użytkownikowi poza aplikacją.</small>
+                    <span asp-validation-for="ResetPassword.NewPassword"></span>
+                </div>
+
+                @if (isMe)
                 {
-                    <dt>Miasto</dt>
-                    <dd>@string.Join(", ", Model.Cities)</dd>
+                    <p class="details-hint">Nie możesz zresetować własnego hasła w panelu administratora.</p>
                 }
-            </dl>
-        </section>
+                else
+                {
+                    <p class="details-hint">Po zmianie hasła użytkownik zostanie wylogowany ze wszystkich urządzeń.</p>
+                }
+
+                <div class="details-actions">
+                    <button type="submit" class="btn dark" disabled="@isMe">Ustaw nowe hasło</button>
+                </div>
+            </form>
+        </div>
 
         <form class="details-card" asp-action="Update" asp-route-id="@Model.Id" method="post">
             <h2>Uprawnienia</h2>
@@ -78,3 +111,8 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+    <script src="~/js/admin-password.js" asp-append-version="true"></script>
+}
