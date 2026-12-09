@@ -97,9 +97,8 @@ public class AccountController(IAuthService authService) : Controller
     // GET /Account/AccessDenied
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult AccessDenied(string? returnUrl = null)
+    public IActionResult AccessDenied()
     {
-        ViewData["ReturnUrl"] = returnUrl;
         Response.StatusCode = StatusCodes.Status403Forbidden;
         return View();
     }

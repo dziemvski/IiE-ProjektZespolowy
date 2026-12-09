@@ -1,34 +1,25 @@
 @{
-  ViewData["Title"] = "Brak uprawnień";
-  Layout = "_AuthLayout";
-  var isAuthenticated = User.Identity?.IsAuthenticated == true;
-  var fromAction = !string.IsNullOrEmpty(ViewData["ReturnUrl"] as string);
+    ViewData["Title"] = "Brak uprawnień";
+    Layout = "_AuthLayout";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
 <div class="card">
-  <p class="eyebrow">Błąd 403</p>
-  <h1>Brak <em>uprawnień</em></h1>
+    <p class="eyebrow">Błąd 403</p>
+    <h1>Brak <em>uprawnień</em></h1>
+    <p class="lead">Nie masz dostępu do tej strony. Twoje uprawnienia mogły zostać zmienione przez administratora.
+        Jeśli uważasz, że to pomyłka, skontaktuj się z nim.</p>
 
-  @if (isAuthenticated && fromAction)
-  {
-    <div class="notice-error" role="alert">Akcja nie została wykonana. Nie masz już uprawnień do tej strony.</div>
-    <p class="lead">Twoje uprawnienia mogły zostać zmienione przez administratora. Jeśli uważasz, że to pomyłka, skontaktuj się z nim.</p>
-  }
-  else
-  {
-    <p class="lead">Nie masz dostępu do tej strony. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem.</p>
-  }
+    <a class="submit" asp-controller="Home" asp-action="Index">
+        Wróć na stronę główną
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+    </a>
 
-  <a class="submit" asp-controller="Home" asp-action="Index">
-    Wróć na stronę główną
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round">
-      <path d="M5 12h14M13 6l6 6-6 6"/>
-    </svg>
-  </a>
-
-  @if (!isAuthenticated)
-  {
-    <div class="divider"></div>
-    <p class="switch">Masz inne konto? <a asp-controller="Account" asp-action="Login">Zaloguj się</a></p>
-  }
+    @if (!isAuthenticated)
+    {
+        <div class="divider"></div>
+        <p class="switch">Masz inne konto? <a asp-controller="Account" asp-action="Login">Zaloguj się</a></p>
+    }
 </div>

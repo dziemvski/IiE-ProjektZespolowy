@@ -18,18 +18,6 @@ public class HomeController : Controller
         return View();
     }
 
-    public IActionResult Travel()
-    {
-        var podroze = new List<string>
-        {
-            "Tatry – górskie wędrówki",
-            "Gdańsk – weekend nad morzem",
-            "Praga – city break",
-            "Rzym – historia i zabytki"
-        };
-        return View();
-    }
-
     public IActionResult Kontakt()
     {
         return View();
@@ -46,8 +34,10 @@ public class HomeController : Controller
     [Route("Home/StatusCode/{code:int}")]
     public IActionResult StatusCodePage(int code)
     {
-        if (code is >= 400 and <= 599)
-            Response.StatusCode = code;
+        if (code is < 400 or > 599)
+            return NotFound();
+
+        Response.StatusCode = code;
 
         ViewData["Code"] = code;
         return View("StatusCode");
