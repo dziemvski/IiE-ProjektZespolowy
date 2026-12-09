@@ -544,7 +544,9 @@ function openForm(p) {
     if (p) { f.name.value = p.name; f.category.value = p.category; f.region.value = p.region; f.city.value = p.city; f.desc.value = p.desc; f.lat.value = p.lat; f.lon.value = p.lon; }
     else if (isCityAdmin) { f.city.value = myCities[0]; const c = LOCATIONS[myCities[0]] || cityCenter(myCities[0]); if (c) f.region.value = regionAt(c[1], c[0]) || f.region.value; }
     f.region.disabled = isCityAdmin;
-    $('#saveBtn').textContent = p ? 'Zapisz zmiany' : 'Dodaj';
+    $('#saveBtn').textContent = p ? '
+
+zmiany' : 'Dodaj';
     $('#formWrap').classList.add('open'); $('#addBtn').style.display = 'none';
     setGhost(p ? [p.lon, p.lat] : null);
     $('#formWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

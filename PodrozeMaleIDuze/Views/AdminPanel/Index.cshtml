@@ -172,6 +172,7 @@
             {
                 <div class="empty">Brak kategorii. Dodaj pierwszą powyżej.</div>
             }
+
             @foreach (var category in Model.Categories)
             {
                 <form class="tr" asp-controller="AdminCategories" asp-action="Update"
@@ -179,7 +180,15 @@
                     <input class="cat-name" name="Name" value="@category.Name"
                            maxlength="50" required aria-label="Nazwa kategorii">
                     <span class="status">@category.PlacesCount miejsc</span>
-                    <button type="submit" class="details-link" hidden>Zapisz</button>
+                    <span class="row-actions">
+                        <button type="submit" class="details-link" hidden>Zapisz</button>
+                        <button type="submit" class="details-link cat-delete"
+                                asp-controller="AdminCategories" asp-action="Delete" asp-route-id="@category.Id"
+                                formnovalidate disabled="@(category.PlacesCount > 0)"
+                                title="@(category.PlacesCount > 0 ? "Kategoria ma przypisane miejsca" : "Usuń kategorię")">
+                            Usuń
+                        </button>
+                    </span>
                 </form>
             }
         </div>

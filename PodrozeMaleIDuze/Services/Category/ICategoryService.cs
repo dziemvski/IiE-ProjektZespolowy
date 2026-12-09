@@ -11,7 +11,15 @@ public interface ICategoryService
         NotFound
     }
 
+    public enum CategoryDeleteResult
+    {
+        Success,
+        NotFound,
+        HasPlaces
+    }
+
     Task<IReadOnlyList<CategoryViewModel>> GetAllAsync();
     Task<CategorySaveResult> CreateAsync(CategoryFormViewModel model);
     Task<CategorySaveResult> UpdateAsync(int id, CategoryFormViewModel model);
+    Task<CategoryDeleteResult> DeleteAsync(int id);
 }

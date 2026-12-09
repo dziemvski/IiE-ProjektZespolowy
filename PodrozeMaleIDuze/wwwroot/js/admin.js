@@ -94,7 +94,7 @@ if ($('#drawer').dataset.open === 'true') toggleDrawer(true);
 
 $$('.table-categories .tr').forEach(row => {
     const input = row.querySelector('.cat-name');
-    const save = row.querySelector('button[type="submit"]');
+    const save = row.querySelector('button[type="submit"]:not(.cat-delete)');
 
     input.addEventListener('input', () => {
         save.hidden = input.value.trim() === input.defaultValue;
@@ -109,6 +109,10 @@ $$('.table-categories .tr').forEach(row => {
     });
 
     row.addEventListener('submit', e => {
+        if (e.submitter?.classList.contains('cat-delete')) {
+            if (!confirm(`Usunąć kategorię "${input.defaultValue}"?`)) e.preventDefault();
+            return;
+        }
         if (input.value.trim() === input.defaultValue) {
             e.preventDefault();
             input.blur();
