@@ -4,17 +4,19 @@ using Microsoft.AspNetCore.Mvc;
 using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Models.ViewModels.AdminPanel;
 using PodrozeMaleIDuze.Services.AdminUser;
+using PodrozeMaleIDuze.Services.Category;
 
 namespace PodrozeMaleIDuze.Controllers.Admin;
 
 [Authorize(Roles = Roles.Admin)]
-public class AdminPanelController(IAdminUserService adminUserService) : Controller
+public class AdminPanelController(IAdminUserService adminUserService, ICategoryService categoryService) : Controller
 {
     // GET /AdminPanel
     [HttpGet]
     public async Task<IActionResult> Index()
     {
         var model = await adminUserService.GetPanelAsync();
+        model.Categories = await categoryService.GetAllAsync();
         return View(model);
     }
 
@@ -112,6 +114,7 @@ public class AdminPanelController(IAdminUserService adminUserService) : Controll
     private async Task<IActionResult> ShowPanelWithCreateErrors(CreateUserViewModel model)
     {
         var panel = await adminUserService.GetPanelAsync();
+        panel.Categories = await categoryService.GetAllAsync();
         model.AvailableCities = panel.NewUser.AvailableCities;
         panel.NewUser = model;
 
