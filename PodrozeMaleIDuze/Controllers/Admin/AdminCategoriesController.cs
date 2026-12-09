@@ -45,6 +45,21 @@ public class AdminCategoriesController(ICategoryService categoryService) : Contr
         };
     }
 
+    // POST /AdminCategories/Delete/{id}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await categoryService.DeleteAsync(id);
+
+        return result switch
+        {
+            CategoryDeleteResult.Success => BackToPanel(success: "Usunięto kategorię."),
+            CategoryDeleteResult.NotFound => NotFound(),
+            _ => BackToPanel(error: "Nie można usunąć kategorii, która ma przypisane miejsca.")
+        };
+    }
+
     private IActionResult BackToPanel(string? success = null, string? error = null)
     {
         if (success is not null) TempData["Success"] = success;

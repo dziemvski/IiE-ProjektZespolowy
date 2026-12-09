@@ -22,6 +22,18 @@ public class CategoryService(AppDbContext context) : ICategoryService
             }).ToListAsync();
     }
 
+    public async Task<IReadOnlyList<CategoryOptionViewModel>> GetOptionsAsync()
+    {
+        return await context.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new CategoryOptionViewModel
+            {
+                Id = c.Id,
+                Name = c.Name
+            }).ToListAsync();
+    }
+
     public async Task<CategorySaveResult> CreateAsync(CategoryFormViewModel model)
     {
         var name = model.Name.Trim();
@@ -48,6 +60,30 @@ public class CategoryService(AppDbContext context) : ICategoryService
         category.Name = name;
 
         return await SaveAsync();
+    }
+
+    public async Task<CategoryDeleteResult> DeleteAsync(int id)
+    {
+        var category = await context.Categories.FindAsync(id);
+        if (category is null)
+            return CategoryDeleteResult.NotFound;
+
+        if (await context.Places.AnyAsync(p => p.CategoryId == id))
+            return CategoryDeleteResult.HasPlaces;
+
+        context.Categories.Remove(category);
+
+        try
+        {
+            await context.SaveChangesAsync();
+            return CategoryDeleteResult.Success;
+        }
+        catch (DbUpdateException ex) when (
+            ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            // ktoś dodał miejsce między sprawdzeniem a zapisem (FK jest Restrict)
+            return CategoryDeleteResult.HasPlaces;
+        }
     }
 
     private Task<bool> NameExistsAsync(string name, int? excludeId = null)
