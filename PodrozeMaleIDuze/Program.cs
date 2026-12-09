@@ -25,9 +25,13 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddDefaultTokenProviders()
     .AddErrorDescriber<PolishIdentityErrorDescriber>();
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
 
     options.Events.OnRedirectToLogin = context =>
     {
@@ -47,8 +51,6 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
-
-builder.Services.AddScoped<ITripService, TripService>();
 
 builder.Services.AddHttpClient<IRoutingService, OsrmRoutingService>(client =>
 {
@@ -70,9 +72,13 @@ using (var scope = app.Services.CreateScope())
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Home/StatusCode/500");
     app.UseHsts();
 }
+
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode/{0}"));
 
 app.UseHttpsRedirection();
 app.UseRouting();
