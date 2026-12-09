@@ -7,9 +7,11 @@ using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
 using PodrozeMaleIDuze.Services.Routing;
 using PodrozeMaleIDuze.Services.Trip;
+using PodrozeMaleIDuze.Services.City;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddScoped<ICityService, CityService>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
