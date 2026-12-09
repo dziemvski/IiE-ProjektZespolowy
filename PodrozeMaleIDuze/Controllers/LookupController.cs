@@ -13,7 +13,7 @@ public class LookupController(ICategoryService categoryService) : ControllerBase
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories()
     {
-        var categories = await categoryService.GetAllAsync();
+        var categories = await categoryService.GetOptionsAsync();
         return Ok(categories);
     }
 }

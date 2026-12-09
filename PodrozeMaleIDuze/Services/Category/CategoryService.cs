@@ -22,6 +22,18 @@ public class CategoryService(AppDbContext context) : ICategoryService
             }).ToListAsync();
     }
 
+    public async Task<IReadOnlyList<CategoryOptionViewModel>> GetOptionsAsync()
+    {
+        return await context.Categories
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new CategoryOptionViewModel
+            {
+                Id = c.Id,
+                Name = c.Name
+            }).ToListAsync();
+    }
+
     public async Task<CategorySaveResult> CreateAsync(CategoryFormViewModel model)
     {
         var name = model.Name.Trim();

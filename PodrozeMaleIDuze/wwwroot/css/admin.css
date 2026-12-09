@@ -813,9 +813,9 @@ select.role:disabled {
 .table-categories .thead,
 .table-categories .tr {
     grid-template-columns: minmax(220px, 1fr) 130px 170px;
-    .row-actions
+}
 
-{
+.table-categories .row-actions {
     display: flex;
     gap: 8px;
     justify-content: flex-end;
@@ -825,10 +825,9 @@ select.role:disabled {
     color: var(--err);
 }
 
-    .admin button.cat-delete:disabled {
-        opacity: .4;
-        cursor: not-allowed;
-    }
+.admin button.cat-delete:disabled {
+    opacity: .4;
+    cursor: not-allowed;
 }
 
 .cat-add {

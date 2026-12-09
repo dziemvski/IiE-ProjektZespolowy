@@ -19,6 +19,7 @@ public interface ICategoryService
     }
 
     Task<IReadOnlyList<CategoryViewModel>> GetAllAsync();
+    Task<IReadOnlyList<CategoryOptionViewModel>> GetOptionsAsync();
     Task<CategorySaveResult> CreateAsync(CategoryFormViewModel model);
     Task<CategorySaveResult> UpdateAsync(int id, CategoryFormViewModel model);
     Task<CategoryDeleteResult> DeleteAsync(int id);
