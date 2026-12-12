@@ -1,42 +1,28 @@
-﻿
-using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
-using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace PodrozeMaleIDuze.Models.ViewModels.Places;
 
+// Dane z formularza miejsca na mapie (wysyłane jako JSON do api/places).
 public class PlaceFormViewModel
 {
     [Required(ErrorMessage = "Podaj nazwę miejsca.")]
-    [StringLength(100)]
-    [Display(Name = "Nazwa miejsca")]
+    [StringLength(100, ErrorMessage = "Nazwa może mieć maksymalnie {1} znaków.")]
     public string Name { get; set; } = string.Empty;
 
-    [StringLength(1000)]
-    [Display(Name = "Opis miejsca")]
+    [StringLength(1000, ErrorMessage = "Opis może mieć maksymalnie {1} znaków.")]
     public string? Description { get; set; }
 
     [Required(ErrorMessage = "Podaj szerokość geograficzną.")]
-    [Range(-90, 90)]
-    [Display(Name = "Szerokość geograficzna")]
+    [Range(-90, 90, ErrorMessage = "Szerokość geograficzna musi być z zakresu od {1} do {2}.")]
     public double? Latitude { get; set; }
 
     [Required(ErrorMessage = "Podaj długość geograficzną.")]
-    [Range(-180, 180)]
-    [Display(Name = "Długość geograficzna")]
+    [Range(-180, 180, ErrorMessage = "Długość geograficzna musi być z zakresu od {1} do {2}.")]
     public double? Longitude { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Wybierz miasto.")]
-    [Display(Name = "Miasto")]
-    public int CityId { get; set; }
+    [Required(ErrorMessage = "Wybierz miasto.")]
+    public int? CityId { get; set; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "Wybierz kategorię.")]
-    [Display(Name = "Kategoria")]
-    public int CategoryId { get; set; }
-
-    [ValidateNever]
-    public List<SelectListItem> Cities { get; set; } = new();
-
-    [ValidateNever]
-    public List<SelectListItem> Categories { get; set; } = new();
+    [Required(ErrorMessage = "Wybierz kategorię.")]
+    public int? CategoryId { get; set; }
 }

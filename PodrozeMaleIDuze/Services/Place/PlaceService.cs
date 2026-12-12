@@ -1,24 +1,26 @@
-﻿
-using Microsoft.EntityFrameworkCore;
-using PodrozeMaleIDuze.Data;
-using PodrozeMaleIDuze.Models.ViewModels.Places;
-
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Constants;
+using PodrozeMaleIDuze.Data;
 using PodrozeMaleIDuze.Models.Entities;
+using PodrozeMaleIDuze.Models.ViewModels.Places;
 using EntityPlace = PodrozeMaleIDuze.Models.Entities.Place;
 using static PodrozeMaleIDuze.Services.Place.IPlaceService;
 
-
 namespace PodrozeMaleIDuze.Services.Place;
-
 
 public class PlaceService(
     AppDbContext context,
     UserManager<ApplicationUser> userManager) : IPlaceService
-
 {
+    // Uprawnienia użytkownika do zarządzania miejscami:
+    // Admin – wszystkie miasta, CityAdmin – tylko swoje miasto.
+    private record PlaceAccess(bool IsAdmin, int? ManagedCityId)
+    {
+        public bool CanManage(int cityId) => IsAdmin || ManagedCityId == cityId;
+    }
+
     public async Task<IReadOnlyList<PlaceMarkerViewModel>> GetAllAsync(
         int? categoryId = null,
         int? cityId = null,
@@ -38,14 +40,14 @@ public class PlaceService(
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var text = q.Trim().ToLower();
+            // ILIKE w PostgreSQL – wyszukiwanie bez rozróżniania wielkości liter.
+            var pattern = $"%{q.Trim()}%";
 
             query = query.Where(p =>
-                p.Name.ToLower().Contains(text) ||
-                (p.Description != null &&
-                 p.Description.ToLower().Contains(text)) ||
-                p.City.Name.ToLower().Contains(text) ||
-                p.Category.Name.ToLower().Contains(text));
+                EF.Functions.ILike(p.Name, pattern) ||
+                (p.Description != null && EF.Functions.ILike(p.Description, pattern)) ||
+                EF.Functions.ILike(p.City.Name, pattern) ||
+                EF.Functions.ILike(p.Category.Name, pattern));
         }
 
         return await query
@@ -90,89 +92,34 @@ public class PlaceService(
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> CanManageCityAsync(
-        string userId, int cityId)
+    public async Task<bool> CanManageCityAsync(ClaimsPrincipal user, int cityId)
     {
-        var user = await userManager.FindByIdAsync(userId);
+        var access = await GetAccessAsync(user);
 
-        if (user is null)
-            return false;
-
-        if (await userManager.IsInRoleAsync(user, Roles.Admin))
-            return true;
-
-        if (await userManager.IsInRoleAsync(user, Roles.CityAdmin))
-            return user.ManagedCityId == cityId;
-
-        return false;
+        return access.CanManage(cityId);
     }
 
-
-    public async Task PopulateFormOptionsAsync(
-        PlaceFormViewModel model, string userId)
+    public async Task<(PlaceCreateResult Result, int? PlaceId)> CreateAsync(
+        PlaceFormViewModel model, ClaimsPrincipal user)
     {
-        var user = await userManager.FindByIdAsync(userId);
+        var cityId = model.CityId!.Value;
+        var categoryId = model.CategoryId!.Value;
 
-        var cities = context.Cities.AsNoTracking();
+        var access = await GetAccessAsync(user);
 
-        if (user is null)
+        if (!access.CanManage(cityId))
         {
-            cities = cities.Where(c => false);
-        }
-        else if (!await userManager.IsInRoleAsync(user, Roles.Admin))
-        {
-            if (await userManager.IsInRoleAsync(user, Roles.CityAdmin))
-            {
-                cities = cities.Where(c => c.Id == user.ManagedCityId);
-            }
-            else
-            {
-                cities = cities.Where(c => false);
-            }
+            return (PlaceCreateResult.Forbidden, null);
         }
 
-        model.Cities = await cities
-            .OrderBy(c => c.Name)
-            .Select(c => new SelectListItem
-            {
-                Value = c.Id.ToString(),
-                Text = c.Name
-            })
-            .ToListAsync();
-
-        model.Categories = await context.Categories
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new SelectListItem
-            {
-                Value = c.Id.ToString(),
-                Text = c.Name
-            })
-            .ToListAsync();
-    }
-
-
-    public async Task<PlaceCreateResult> CreateAsync(
-        PlaceFormViewModel model, string userId)
-    {
-        if (!await CanManageCityAsync(userId, model.CityId))
-            return PlaceCreateResult.Forbidden;
-
-        if (!IsValidPlaceData(model))
+        if (!await context.Cities.AnyAsync(c => c.Id == cityId))
         {
-            return PlaceCreateResult.InvalidData;
+            return (PlaceCreateResult.InvalidCity, null);
         }
 
-        if (!await context.Cities.AnyAsync(
-            c => c.Id == model.CityId))
+        if (!await context.Categories.AnyAsync(c => c.Id == categoryId))
         {
-            return PlaceCreateResult.InvalidCity;
-        }
-
-        if (!await context.Categories.AnyAsync(
-            c => c.Id == model.CategoryId))
-        {
-            return PlaceCreateResult.InvalidCategory;
+            return (PlaceCreateResult.InvalidCategory, null);
         }
 
         var place = new EntityPlace
@@ -181,9 +128,9 @@ public class PlaceService(
             Description = model.Description?.Trim(),
             Latitude = model.Latitude!.Value,
             Longitude = model.Longitude!.Value,
-            CityId = model.CityId,
-            CategoryId = model.CategoryId,
-            CreatedByUserId = userId,
+            CityId = cityId,
+            CategoryId = categoryId,
+            CreatedByUserId = userManager.GetUserId(user)!,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -191,62 +138,37 @@ public class PlaceService(
 
         await context.SaveChangesAsync();
 
-        return PlaceCreateResult.Success;
+        return (PlaceCreateResult.Success, place.Id);
     }
-
-
-    private static bool IsValidPlaceData(PlaceFormViewModel model)
-    {
-        return !string.IsNullOrWhiteSpace(model.Name)
-            && model.Name.Length <= 100
-            && (model.Description?.Length ?? 0) <= 1000
-            && model.Latitude.HasValue
-            && model.Longitude.HasValue
-            && double.IsFinite(model.Latitude.Value)
-            && double.IsFinite(model.Longitude.Value)
-            && model.Latitude.Value >= -90
-            && model.Latitude.Value <= 90
-            && model.Longitude.Value >= -180
-            && model.Longitude.Value <= 180;
-    }
-
 
     public async Task<PlaceEditResult> EditAsync(
-        int id, PlaceFormViewModel model, string userId)
+        int id, PlaceFormViewModel model, ClaimsPrincipal user)
     {
-        var place = await context.Places
-            .FirstOrDefaultAsync(p => p.Id == id);
+        var place = await context.Places.FirstOrDefaultAsync(p => p.Id == id);
 
         if (place is null)
         {
             return PlaceEditResult.NotFound;
         }
 
-        // Uprawnienia do obecnego miasta miejsca.
-        if (!await CanManageCityAsync(userId, place.CityId))
+        var cityId = model.CityId!.Value;
+        var categoryId = model.CategoryId!.Value;
+
+        var access = await GetAccessAsync(user);
+
+        // Uprawnienia do obecnego miasta miejsca i do miasta wybranego w formularzu,
+        // żeby CityAdmin nie przeniósł miejsca do cudzego miasta.
+        if (!access.CanManage(place.CityId) || !access.CanManage(cityId))
         {
             return PlaceEditResult.Forbidden;
         }
 
-        // Uprawnienia do miasta wybranego w formularzu.
-        if (!await CanManageCityAsync(userId, model.CityId))
-        {
-            return PlaceEditResult.Forbidden;
-        }
-
-        if (!IsValidPlaceData(model))
-        {
-            return PlaceEditResult.InvalidData;
-        }
-
-        if (!await context.Cities
-            .AnyAsync(c => c.Id == model.CityId))
+        if (!await context.Cities.AnyAsync(c => c.Id == cityId))
         {
             return PlaceEditResult.InvalidCity;
         }
 
-        if (!await context.Categories
-            .AnyAsync(c => c.Id == model.CategoryId))
+        if (!await context.Categories.AnyAsync(c => c.Id == categoryId))
         {
             return PlaceEditResult.InvalidCategory;
         }
@@ -255,8 +177,8 @@ public class PlaceService(
         place.Description = model.Description?.Trim();
         place.Latitude = model.Latitude!.Value;
         place.Longitude = model.Longitude!.Value;
-        place.CityId = model.CityId;
-        place.CategoryId = model.CategoryId;
+        place.CityId = cityId;
+        place.CategoryId = categoryId;
         place.UpdatedAt = DateTime.UtcNow;
 
         await context.SaveChangesAsync();
@@ -264,23 +186,24 @@ public class PlaceService(
         return PlaceEditResult.Success;
     }
 
-
-    public async Task<PlaceDeleteResult> DeleteAsync(
-        int id, string userId)
+    public async Task<PlaceDeleteResult> DeleteAsync(int id, ClaimsPrincipal user)
     {
-        var place = await context.Places
-            .FirstOrDefaultAsync(p => p.Id == id);
+        var place = await context.Places.FirstOrDefaultAsync(p => p.Id == id);
 
         if (place is null)
         {
             return PlaceDeleteResult.NotFound;
         }
 
-        if (!await CanManageCityAsync(userId, place.CityId))
+        var access = await GetAccessAsync(user);
+
+        if (!access.CanManage(place.CityId))
         {
             return PlaceDeleteResult.Forbidden;
         }
 
+        // Kaskada w AppDbContext usuwa też zdjęcia, zapisy użytkowników,
+        // powiązania z trasami i promocje tego miejsca.
         context.Places.Remove(place);
 
         await context.SaveChangesAsync();
@@ -288,4 +211,28 @@ public class PlaceService(
         return PlaceDeleteResult.Success;
     }
 
+    // Role są w claimach (ciasteczko logowania), więc nie pytamy o nie bazy.
+    // ManagedCityId czytamy z bazy, bo admin może go zmienić w każdej chwili.
+    private async Task<PlaceAccess> GetAccessAsync(ClaimsPrincipal user)
+    {
+        if (user.IsInRole(Roles.Admin))
+        {
+            return new PlaceAccess(true, null);
+        }
+
+        if (!user.IsInRole(Roles.CityAdmin))
+        {
+            return new PlaceAccess(false, null);
+        }
+
+        var userId = userManager.GetUserId(user);
+
+        var managedCityId = await context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.ManagedCityId)
+            .FirstOrDefaultAsync();
+
+        return new PlaceAccess(false, managedCityId);
+    }
 }
