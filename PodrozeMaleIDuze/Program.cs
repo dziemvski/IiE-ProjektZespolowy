@@ -5,6 +5,7 @@ using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
+using PodrozeMaleIDuze.Services.City;
 using PodrozeMaleIDuze.Services.Routing;
 using PodrozeMaleIDuze.Services.Trip;
 using PodrozeMaleIDuze.Services.Place;
@@ -62,6 +63,7 @@ builder.Services.AddHttpClient<IRoutingService, OsrmRoutingService>(client =>
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ICityService, CityService>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IPlaceService, PlaceService>();
 
