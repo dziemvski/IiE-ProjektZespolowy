@@ -5,6 +5,7 @@ const role = cfg.role || 'Guest';                 // Admin | CityAdmin | User | 
 const isAdmin = role === 'Admin';
 const isCityAdmin = role === 'CityAdmin';
 const myCities = isCityAdmin && cfg.city ? [cfg.city] : [];
+const myCityId = isCityAdmin && cfg.cityId ? Number(cfg.cityId) : null;
 const canEditPlaces = isAdmin || isCityAdmin;
 
 const CATS = {
@@ -334,7 +335,7 @@ const ICON = {
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
-const canManage = p => isAdmin || (isCityAdmin && myCities.includes(p.city));
+const canManage = p => isAdmin || (isCityAdmin && p.cityId === myCityId);
 
 async function loadDetails(p) {
     if (p.detailsLoaded) return;
@@ -347,12 +348,11 @@ async function loadDetails(p) {
         }
 
         const details = await res.json();
-        p.desc = details.desc || 'Brak opisu.';
+        p.desc = details.desc ?? '';
         p.images = details.images;
         p.detailsLoaded = true;
     } catch (e) {
         console.error(e);
-        p.desc = 'Nie udało się wczytać opisu.';
     }
 }
 
@@ -373,7 +373,7 @@ async function select(id) {
       <div class="top"><span class="tag"><i style="background:${c}"></i>${esc(p.category)}</span><span>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</span></div>
       <h2>${esc(p.name)}</h2>
       <p class="where">${esc(p.city)} · ${esc(p.region)} · ${kmTo(p)} km od: ${esc(userLoc.name)}</p>
-      <p class="desc">${esc(p.desc)}</p>
+      <p class="desc">${esc(p.desc || (p.detailsLoaded ? 'Brak opisu.' : 'Nie udało się wczytać opisu.'))}</p>
       <div class="actions">
         <button class="btn dark" id="aGallery">${ICON.grid}Pełna galeria</button>
         <a class="btn" href="${gmaps(p)}" target="_blank" rel="noopener">${ICON.ext}Google Maps</a>
@@ -565,8 +565,56 @@ function renderWho() {
 }
 
 let editingId = null, picking = false, ghost = null;
-$('#fCat').innerHTML = Object.keys(CATS).map(c => `<option>${c}</option>`).join('');
 $('#fRegion').innerHTML = REGIONS.map(r => `<option>${r}</option>`).join('');
+
+let categoryOptions = [], cityOptions = [];
+
+function renderFormOptions() {
+    $('#fCat').innerHTML = categoryOptions
+        .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+
+    const cities = isAdmin ? cityOptions : cityOptions.filter(c => c.id === myCityId);
+    $('#fCity').innerHTML = cities
+        .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+
+    syncRegion();
+}
+
+function syncRegion() {
+    const city = cityOptions.find(c => c.id === Number($('#fCity').value));
+    $('#fRegion').value = city?.region ?? '';
+}
+
+$('#fCity').onchange = syncRegion;
+
+async function api(method, url, body) {
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
+    const res = await fetch(url, {
+        method,
+        headers: {'Content-Type': 'application/json', 'RequestVerificationToken': token},
+        body: body ? JSON.stringify(body) : undefined
+    });
+
+    if (res.ok) {
+        return res.status === 204 ? null : res.json();
+    }
+
+    throw new Error(await apiErrorMessage(res));
+}
+
+async function apiErrorMessage(res) {
+    try {
+        const data = await res.json();
+        if (data.error) return data.error;
+        if (data.errors) return Object.values(data.errors).flat().join(' ');
+    } catch {
+    }
+
+    if (res.status === 401) return 'Sesja wygasła — zaloguj się ponownie.';
+    if (res.status === 403) return 'Nie masz uprawnień do tej operacji.';
+    return `Błąd serwera (${res.status}). Spróbuj ponownie.`;
+}
 
 function renderManage() {
     if (!canEditPlaces) return;
@@ -591,7 +639,7 @@ function renderManage() {
 
 function armDelete(btn, p, confirmText) {
     const orig = btn.innerHTML;
-    btn.onclick = () => {
+    btn.onclick = async () => {
         if (!btn.classList.contains('confirm')) {
             btn.classList.add('confirm');
             if (confirmText) btn.innerHTML = ICON.trash + confirmText;
@@ -604,6 +652,21 @@ function armDelete(btn, p, confirmText) {
             }, 2600);
             return;
         }
+
+        clearTimeout(btn._t);
+        btn.disabled = true;
+
+        try {
+            await api('DELETE', `/api/places/${p.id}`);
+        } catch (ex) {
+            btn.disabled = false;
+            btn.classList.remove('confirm');
+            btn.innerHTML = orig;
+            btn.title = 'Usuń';
+            toast(esc(ex.message));
+            return;
+        }
+
         places = places.filter(x => x.id !== p.id);
         favs.delete(p.id);
         saveFavs();
@@ -613,26 +676,30 @@ function armDelete(btn, p, confirmText) {
     };
 }
 
-function openForm(p) {
+async function openForm(p) {
     const f = $('#placeForm');
+
+    if (p) {
+        await loadDetails(p);
+        if (!p.detailsLoaded) {
+            toast('Nie udało się wczytać danych miejsca. Spróbuj ponownie.');
+            return;
+        }
+    }
+
     editingId = p ? p.id : null;
     f.reset();
     $('#formErr').textContent = '';
-    setupCityField();
     if (p) {
         f.name.value = p.name;
-        f.category.value = p.category;
-        f.region.value = p.region;
-        f.city.value = p.city;
+        f.category.value = p.categoryId;
+        f.city.value = p.cityId;
         f.desc.value = p.desc;
         f.lat.value = p.lat;
         f.lon.value = p.lon;
-    } else if (isCityAdmin) {
-        f.city.value = myCities[0];
-        const c = LOCATIONS[myCities[0]] || cityCenter(myCities[0]);
-        if (c) f.region.value = regionAt(c[1], c[0]) || f.region.value;
     }
-    f.region.disabled = isCityAdmin;
+    syncRegion();
+    f.region.disabled = true;
     $('#saveBtn').textContent = p ? 'Zapisz zmiany' : 'Dodaj';
     $('#formWrap').classList.add('open');
     $('#addBtn').style.display = 'none';
@@ -641,23 +708,12 @@ function openForm(p) {
     setTimeout(() => f.name.focus(), 300);
 }
 
-/* admin miasta: zamiast wolnego tekstu lista jego miast */
 function cityCenter(name) {
     const f = GEO.cities.features.find(x => x.properties.name === name);
     if (!f) return null;
     const ring = (f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates[0])[0];
     const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
     return [(Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...xs) + Math.max(...xs)) / 2];
-}
-
-function setupCityField() {
-    const lab = $('#cityLabel'), old = lab.querySelector('[name=city]');
-    if (isCityAdmin && old.tagName !== 'SELECT') {
-        const sel = document.createElement('select');
-        sel.name = 'city';
-        sel.innerHTML = myCities.map(c => `<option>${esc(c)}</option>`).join('');
-        old.replaceWith(sel);
-    }
 }
 
 function closeForm() {
@@ -670,48 +726,61 @@ function closeForm() {
 
 $('#addBtn').onclick = () => openForm(null);
 $('#cancelBtn').onclick = closeForm;
-$('#placeForm').addEventListener('submit', e => {
+$('#placeForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, err = $('#formErr');
+    err.textContent = '';
+
     const lat = parseFloat(String(f.lat.value).replace(',', '.')),
         lon = parseFloat(String(f.lon.value).replace(',', '.'));
+    const cityId = Number(f.city.value);
+    const cityName = cityOptions.find(c => c.id === cityId)?.name;
+
     if (!f.name.value.trim()) return (err.textContent = 'Podaj nazwę miejsca.', f.name.focus());
-    if (!f.city.value.trim()) return (err.textContent = 'Podaj miasto.', f.city.focus());
+    if (!cityId) return (err.textContent = 'Wybierz miasto.');
     if (!(lat >= 49 && lat <= 54.9 && lon >= 14.1 && lon <= 24.2)) return (err.textContent = 'Współrzędne muszą wskazywać miejsce w Polsce — użyj „Wskaż na mapie”.');
-    const city = f.city.value.trim();
     if (isCityAdmin) {
-        if (!myCities.includes(city)) return (err.textContent = 'Możesz dodawać miejsca tylko w swoim mieście.');
-        const cf = GEO.cities.features.find(x => x.properties.name === city);
-        if (cf && !inFeature([lon, lat], cf)) return (err.textContent = `To miejsce leży poza granicą miasta ${city}. Wskaż punkt w jego obrębie.`);
+        const cf = GEO.cities.features.find(x => x.properties.name === cityName);
+        if (cf && !inFeature([lon, lat], cf)) return (err.textContent = `To miejsce leży poza granicą miasta ${cityName}. Wskaż punkt w jego obrębie.`);
     }
-    const data = {
+
+    const body = {
         name: f.name.value.trim(),
-        category: f.category.value,
-        region: isCityAdmin ? (regionAt(lon, lat) || f.region.value) : f.region.value,
-        city,
-        desc: f.desc.value.trim() || 'Brak opisu.',
-        lat,
-        lon
+        description: f.desc.value.trim() || null,
+        latitude: lat,
+        longitude: lon,
+        cityId,
+        categoryId: Number(f.category.value)
     };
-    if (editingId) {
-        Object.assign(places.find(p => p.id === editingId), data);
-        toast('Zapisano zmiany');
-    } else {
-        const id = Math.max(0, ...places.map(p => p.id)) + 1;
-        places.push({id, slug: norm(data.name).replace(/[^a-z0-9]+/g, '-'), pop: 50, tags: '', ...data});
-        editingId = id;
-        toast('Dodano miejsce');
+
+    const isEdit = editingId !== null;
+    const saveBtn = $('#saveBtn');
+    saveBtn.disabled = true;
+
+    try {
+        const saved = isEdit
+            ? await api('PUT', `/api/places/${editingId}`, body)
+            : await api('POST', '/api/places', body);
+
+        const place = {...toMapPlace(saved), desc: saved.desc ?? '', images: saved.images, detailsLoaded: true};
+        const i = places.findIndex(p => p.id === place.id);
+        if (i >= 0) places[i] = place; else places.push(place);
+
+        toast(isEdit ? 'Zapisano zmiany' : 'Dodano miejsce');
+        closeForm();
+        refreshAll();
+        select(place.id);
+    } catch (ex) {
+        err.textContent = ex.message;
+    } finally {
+        saveBtn.disabled = false;
     }
-    const id = editingId;
-    closeForm();
-    refreshAll();
-    select(id);
 });
 $('#pickBtn').onclick = () => picking ? stopPick() : startPick();
 
 function startPick() {
     if (isCityAdmin) {
-        const c = cityCenter($('#placeForm').city.value);
+        const c = cityCenter(myCities[0]);
         if (c) map.flyTo([c[0], c[1]], 12);
     }
     picking = true;
@@ -732,12 +801,16 @@ function pickAt(ll) {
     const f = $('#placeForm');
     f.lat.value = ll.lat.toFixed(4);
     f.lon.value = ll.lng.toFixed(4);
-    const reg = regionAt(ll.lng, ll.lat);
-    if (reg) f.region.value = reg;
     const c = cityAt(ll.lng, ll.lat);
     if (isCityAdmin) {
-        $('#formErr').textContent = c && myCities.includes(c) ? '' : `Uwaga: ten punkt jest poza granicą miasta ${f.city.value}.`;
-    } else if (c && !f.city.value.trim()) f.city.value = c;
+        $('#formErr').textContent = c && myCities.includes(c) ? '' : `Uwaga: ten punkt jest poza granicą miasta ${myCities[0]}.`;
+    } else {
+        const match = cityOptions.find(x => x.name === c);
+        if (match) {
+            f.city.value = match.id;
+            syncRegion();
+        }
+    }
     setGhost([ll.lng, ll.lat]);
     stopPick();
 }
@@ -792,16 +865,32 @@ async function loadPlaces() {
     places = (await res.json()).map(toMapPlace);
 }
 
+async function loadLookups() {
+    const [catsRes, citiesRes] = await Promise.all([
+        fetch('/api/categories'),
+        fetch('/api/cities')
+    ]);
+
+    if (!catsRes.ok || !citiesRes.ok) {
+        throw new Error(`API: categories ${catsRes.status}, cities ${citiesRes.status}`);
+    }
+
+    categoryOptions = await catsRes.json();
+    cityOptions = await citiesRes.json();
+}
+
 async function init() {
     renderWho();
 
     try {
-        await loadPlaces();
+        // Kategorie i miasta są potrzebne tylko do formularza (Admin, CityAdmin).
+        await Promise.all([loadPlaces(), canEditPlaces ? loadLookups() : null]);
     } catch (e) {
         console.error(e);
         toast('Nie udało się wczytać miejsc. Odśwież stronę.');
     }
 
+    if (canEditPlaces) renderFormOptions();
     refreshAll();
     updateArea(false);
     fitArea(0);

@@ -1,13 +1,18 @@
 ﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PodrozeMaleIDuze.Constants;
+using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Models.ViewModels.Map;
+using PodrozeMaleIDuze.Services.City;
 
 namespace PodrozeMaleIDuze.Controllers;
 
-public class MapController : Controller
+public class MapController(
+    UserManager<ApplicationUser> userManager,
+    ICityService cityService) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         var isAuthenticated = User.Identity?.IsAuthenticated == true;
 
@@ -21,10 +26,20 @@ public class MapController : Controller
             IsAuthenticated = isAuthenticated,
             UserName = User.Identity?.Name ?? string.Empty,
             Email = User.FindFirstValue(ClaimTypes.Email),
-            Role = role,
-            // TODO: pobierać z bazy (ApplicationUser.ManagedCityId -> City.Name)
-            ManagedCity = role == Roles.CityAdmin ? "Białystok" : null
+            Role = role
         };
+
+        if (role == Roles.CityAdmin)
+        {
+            var user = await userManager.GetUserAsync(User);
+
+            if (user?.ManagedCityId is int cityId)
+            {
+                var city = await cityService.GetByIdAsync(cityId);
+                model.ManagedCityId = city?.Id;
+                model.ManagedCity = city?.Name;
+            }
+        }
 
         return View(model);
     }

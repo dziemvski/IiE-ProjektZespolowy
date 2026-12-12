@@ -11,6 +11,7 @@ public class MapViewModel
     public string? Email { get; set; }
     public string Role { get; set; } = GuestRole;
     public string? ManagedCity { get; set; }
+    public int? ManagedCityId { get; set; }
 
     public bool IsAdmin => Role == Roles.Admin;
     public bool IsCityAdmin => Role == Roles.CityAdmin;
