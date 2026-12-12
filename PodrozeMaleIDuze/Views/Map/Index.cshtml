@@ -13,6 +13,7 @@
      data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Map") })"></div>
 
 <section class="map-area" id="mapArea">
+    <form id="mapAntiForgery" hidden>@Html.AntiForgeryToken()</form>
     <div id="map" aria-label="Mapa Polski z miejscami"></div>
 
     <a asp-controller="Home" asp-action="Index" class="back" title="Strona główna">
@@ -134,6 +135,12 @@
                             </button>
                             <button type="submit" class="btn dark" id="saveBtn">Zapisz</button>
                             <button type="button" class="btn" id="cancelBtn">Anuluj</button>
+                        </div>
+                        <div class="image-manager" id="imageManager" hidden>
+                            <label>Zdjęcia miejsca<input id="placeImageFile" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+                            <button type="button" class="btn" id="uploadPlaceImage">Dodaj zdjęcie</button>
+                            <p class="err" id="imageErr"></p>
+                            <div class="image-manager-list" id="placeImageList"></div>
                         </div>
                     </form>
                 </div>

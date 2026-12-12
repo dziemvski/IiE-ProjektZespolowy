@@ -41,25 +41,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({
     '"': '&quot;',
     "'": '&#39;'
 }[c]));
-const store = {
-    get(k, d) {
-        try {
-            return JSON.parse(localStorage.getItem(k)) ?? d;
-        } catch {
-            return d;
-        }
-    },
-    set(k, v) {
-        try {
-            localStorage.setItem(k, JSON.stringify(v));
-        } catch {
-        }
-    },
-};
-
-const FAV_KEY = 'pmid-fav-' + (session?.username || 'gosc');
-let favs = new Set(store.get(FAV_KEY, []));
-const saveFavs = () => store.set(FAV_KEY, [...favs]);
+let favs = new Set();
 
 /* odległość w km (wzór haversine) */
 function distKm(a, b) {
@@ -106,6 +88,7 @@ const ART = {
 const photoCache = new Map();
 
 function photo(p, i, w = 800, h = 520) {
+    if (p.images?.length) return p.images[i % p.images.length].url;
     const key = p.id + '-' + i + '-' + w;
     if (photoCache.has(key)) return photoCache.get(key);
     const c = CATS[p.category]?.color || '#B89C9C';
@@ -366,8 +349,10 @@ async function select(id) {
     if (activeId !== id) return;
     const sheet = $('#sheet');
     const fill = () => {
-        $('#sheetPhotos').innerHTML = [0, 1, 2].map(i =>
-            `<button data-i="${i}" aria-label="Zdjęcie ${i + 1}"><img src="${photo(p, i, i ? 400 : 800, i ? 300 : 560)}" alt="${esc(p.name)} — zdjęcie ${i + 1}">${i === 2 ? '<span class="more">+3</span>' : ''}</button>`).join('');
+        const photoTotal = p.images?.length || 6;
+        const shownPhotos = Math.min(3, photoTotal);
+        $('#sheetPhotos').innerHTML = Array.from({length: shownPhotos}, (_, i) =>
+            `<button data-i="${i}" aria-label="Zdjęcie ${i + 1}"><img src="${photo(p, i, i ? 400 : 800, i ? 300 : 560)}" alt="${esc(p.name)} — zdjęcie ${i + 1}">${i === 2 && photoTotal > 3 ? `<span class="more">+${photoTotal - 3}</span>` : ''}</button>`).join('');
         const c = CATS[p.category]?.color;
         $('#sheetInfo').innerHTML = `
       <div class="top"><span class="tag"><i style="background:${c}"></i>${esc(p.category)}</span><span>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</span></div>
@@ -377,7 +362,7 @@ async function select(id) {
       <div class="actions">
         <button class="btn dark" id="aGallery">${ICON.grid}Pełna galeria</button>
         <a class="btn" href="${gmaps(p)}" target="_blank" rel="noopener">${ICON.ext}Google Maps</a>
-        <button class="btn fav ${favs.has(p.id) ? 'on' : ''}" id="aFav">${ICON.heart}${favs.has(p.id) ? 'W ulubionych' : 'Do ulubionych'}</button>
+        <button class="btn fav ${favs.has(p.id) ? 'on' : ''}" id="aFav">${ICON.heart}${favs.has(p.id) ? 'Zapisano' : 'Zapisz miejsce'}</button>
         ${canManage(p) ? `<button class="btn" id="aEdit">${ICON.edit}Edytuj</button><button class="btn danger" id="aDel">${ICON.trash}Usuń</button>` : ''}
       </div>`;
         $('#sheetPhotos').querySelectorAll('button').forEach(b => b.onclick = () => openGallery(p, +b.dataset.i));
@@ -417,18 +402,22 @@ map.on('click', e => {
     closeSheet();
 });
 
-function toggleFav(id) {
-    if (!session) return toast('Zaloguj się, żeby zapisywać ulubione · <a href="' + LOGIN_URL + '">Zaloguj</a>');
-    favs.has(id) ? favs.delete(id) : favs.add(id);
-    saveFavs();
+async function toggleFav(id) {
+    if (!session) return toast('Zaloguj się, żeby zapisywać miejsca · <a href="' + LOGIN_URL + '">Zaloguj</a>');
+    const wasSaved = favs.has(id);
+    try {
+        await api(wasSaved ? 'DELETE' : 'POST', `/api/saved/${id}`);
+    } catch (ex) {
+        return toast(esc(ex.message));
+    }
+    wasSaved ? favs.delete(id) : favs.add(id);
     renderFavs();
     const b = $('#aFav');
     if (b && activeId === id) {
-        const on = favs.has(id);
-        b.classList.toggle('on', on);
-        b.innerHTML = ICON.heart + (on ? 'W ulubionych' : 'Do ulubionych');
+        b.classList.toggle('on', !wasSaved);
+        b.innerHTML = ICON.heart + (!wasSaved ? 'Zapisano' : 'Zapisz miejsce');
     }
-    toast(favs.has(id) ? 'Dodano do ulubionych' : 'Usunięto z ulubionych');
+    toast(wasSaved ? 'Usunięto z zapisanych' : 'Dodano do zapisanych');
 }
 
 let gPlace, gIdx = 0;
@@ -436,7 +425,7 @@ let gPlace, gIdx = 0;
 function openGallery(p, i) {
     gPlace = p;
     $('#gTitle').textContent = p.name;
-    $('#gThumbs').innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<button data-n="${n}"><img src="${photo(p, n, 160, 110)}" alt=""></button>`).join('');
+    $('#gThumbs').innerHTML = Array.from({length: p.images?.length || 6}, (_, n) => `<button data-n="${n}"><img src="${photo(p, n, 160, 110)}" alt=""></button>`).join('');
     $('#gThumbs').querySelectorAll('button').forEach(b => b.onclick = () => showG(+b.dataset.n));
     $('#gallery').classList.add('open');
     $('#gallery').setAttribute('aria-hidden', 'false');
@@ -444,7 +433,8 @@ function openGallery(p, i) {
 }
 
 function showG(i) {
-    gIdx = (i + 6) % 6;
+    const count = gPlace.images?.length || 6;
+    gIdx = (i + count) % count;
     const img = $('#gImg');
     img.classList.remove('in');
     setTimeout(() => {
@@ -452,7 +442,7 @@ function showG(i) {
         img.alt = `${gPlace.name} — zdjęcie ${gIdx + 1}`;
         requestAnimationFrame(() => img.classList.add('in'));
     }, 120);
-    $('#gCount').textContent = `${gIdx + 1} / 6`;
+    $('#gCount').textContent = `${gIdx + 1} / ${count}`;
     $('#gThumbs').querySelectorAll('button').forEach((b, n) => b.classList.toggle('on', n === gIdx));
 }
 
@@ -550,12 +540,12 @@ function renderFavs() {
     const el = $('#favs');
     if (!session) {
         $('#favCount').textContent = '';
-        el.innerHTML = `<p class="empty"><a href="${LOGIN_URL}">Zaloguj się</a>, żeby zapisywać ulubione miejsca.</p>`;
+        el.innerHTML = `<p class="empty"><a href="${LOGIN_URL}">Zaloguj się</a>, żeby zapisywać miejsca.</p>`;
         return;
     }
     const list = places.filter(p => favs.has(p.id));
     $('#favCount').textContent = list.length ? list.length + ' ' + plMiejsc(list.length) : '';
-    el.innerHTML = list.length ? list.map(mini).join('') : `<p class="empty">Kliknij „Do ulubionych” przy miejscu, a pojawi się tutaj.</p>`;
+    el.innerHTML = list.length ? list.map(mini).join('') : `<p class="empty">Kliknij „Zapisz miejsce” przy miejscu, a pojawi się tutaj.</p>`;
     bindMini(el);
 }
 
@@ -669,7 +659,6 @@ function armDelete(btn, p, confirmText) {
 
         places = places.filter(x => x.id !== p.id);
         favs.delete(p.id);
-        saveFavs();
         if (activeId === p.id) closeSheet();
         refreshAll();
         toast(`Usunięto: ${esc(p.name)}`);
@@ -690,6 +679,8 @@ async function openForm(p) {
     editingId = p ? p.id : null;
     f.reset();
     $('#formErr').textContent = '';
+    $('#imageManager').hidden = !p;
+    renderPlaceImages(p);
     if (p) {
         f.name.value = p.name;
         f.category.value = p.categoryId;
@@ -723,6 +714,50 @@ function closeForm() {
     stopPick();
     setGhost(null);
 }
+
+function renderPlaceImages(place) {
+    const list = $('#placeImageList');
+    if (!place) {
+        list.innerHTML = '';
+        return;
+    }
+    list.innerHTML = (place.images || []).map(image => `<div class="image-manager-item"><img src="${esc(image.url)}" alt="${esc(image.originalName || 'Zdjęcie miejsca')}"><span>${esc(image.originalName || 'Zdjęcie')}</span><button type="button" class="tool del-image" data-image-id="${image.id}" aria-label="Usuń zdjęcie">${ICON.trash}</button></div>`).join('') || '<small>To miejsce nie ma jeszcze zdjęć.</small>';
+    list.querySelectorAll('.del-image').forEach(button => button.onclick = async () => {
+        try {
+            await api('DELETE', `/api/place-images/${button.dataset.imageId}`);
+            place.images = place.images.filter(image => image.id !== +button.dataset.imageId);
+            renderPlaceImages(place);
+            if (activeId === place.id) select(place.id);
+        } catch (ex) {
+            $('#imageErr').textContent = ex.message;
+        }
+    });
+}
+
+$('#uploadPlaceImage').onclick = async () => {
+    const place = places.find(p => p.id === editingId), file = $('#placeImageFile').files[0];
+    $('#imageErr').textContent = '';
+    if (!place) return;
+    if (!file) return ($('#imageErr').textContent = 'Wybierz zdjęcie.');
+    const body = new FormData();
+    body.append('file', file);
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+    try {
+        const res = await fetch(`/api/place-images/${place.id}/upload`, {
+            method: 'POST',
+            headers: {'RequestVerificationToken': token},
+            body
+        });
+        if (!res.ok) throw new Error(await apiErrorMessage(res));
+        const image = await res.json();
+        place.images = [...(place.images || []), {id: image.id, url: image.url, originalName: image.originalName}];
+        $('#placeImageFile').value = '';
+        renderPlaceImages(place);
+        if (activeId === place.id) select(place.id);
+    } catch (ex) {
+        $('#imageErr').textContent = ex.message;
+    }
+};
 
 $('#addBtn').onclick = () => openForm(null);
 $('#cancelBtn').onclick = closeForm;
@@ -879,12 +914,17 @@ async function loadLookups() {
     cityOptions = await citiesRes.json();
 }
 
+async function loadSavedIds() {
+    if (!session) return;
+    const res = await fetch('/api/saved/ids');
+    if (res.ok) favs = new Set(await res.json());
+}
+
 async function init() {
     renderWho();
 
     try {
-        // Kategorie i miasta są potrzebne tylko do formularza (Admin, CityAdmin).
-        await Promise.all([loadPlaces(), canEditPlaces ? loadLookups() : null]);
+        await Promise.all([loadPlaces(), loadSavedIds(), canEditPlaces ? loadLookups() : null]);
     } catch (e) {
         console.error(e);
         toast('Nie udało się wczytać miejsc. Odśwież stronę.');
