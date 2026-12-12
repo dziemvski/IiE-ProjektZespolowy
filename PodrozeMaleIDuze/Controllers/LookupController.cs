@@ -11,7 +11,6 @@ namespace PodrozeMaleIDuze.Controllers;
 public class LookupController(ICategoryService categoryService, ICityService cityService) : ControllerBase
 {
     // GET /api/categories
-    
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories()
     {

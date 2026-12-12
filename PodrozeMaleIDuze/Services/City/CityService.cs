@@ -6,12 +6,12 @@ namespace PodrozeMaleIDuze.Services.City;
 
 public class CityService(AppDbContext context) : ICityService
 {
-    public async Task<IReadOnlyList<CityViewModel>> GetAllAsync()
+    public async Task<IReadOnlyList<CityOptionViewModel>> GetAllAsync()
     {
         return await context.Cities
             .AsNoTracking()
             .OrderBy(c => c.Name)
-            .Select(c => new CityViewModel
+            .Select(c => new CityOptionViewModel
             {
                 Id = c.Id,
                 Name = c.Name,

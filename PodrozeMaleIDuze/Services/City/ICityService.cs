@@ -4,5 +4,5 @@ namespace PodrozeMaleIDuze.Services.City;
 
 public interface ICityService
 {
-    Task<IReadOnlyList<CityViewModel>> GetAllAsync();
+    Task<IReadOnlyList<CityOptionViewModel>> GetAllAsync();
 }
