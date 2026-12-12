@@ -154,6 +154,23 @@ public class AdminUserService(UserManager<ApplicationUser> userManager, AppDbCon
         return await userManager.UpdateSecurityStampAsync(user);
     }
 
+    public async Task<IdentityResult> ResetPasswordAsync(string id, string newPassword, string currentUserId)
+    {
+        if (id == currentUserId)
+            return Failed("Nie możesz zresetować własnego hasła w panelu administratora.");
+
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+            return Failed("Nie znaleziono użytkownika.");
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var resetResult = await userManager.ResetPasswordAsync(user, token, newPassword);
+        if (!resetResult.Succeeded)
+            return resetResult;
+
+        return await userManager.ResetAccessFailedCountAsync(user);
+    }
+
     private async Task<Dictionary<string, string>> GetRoleByUserIdAsync()
     {
         var pairs = await (

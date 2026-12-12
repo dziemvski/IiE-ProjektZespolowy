@@ -25,4 +25,6 @@ public class UserDetailsViewModel
     public int? CityId { get; set; }
 
     public List<SelectListItem> AvailableCities { get; set; } = new();
+
+    public ResetUserPasswordViewModel ResetPassword { get; set; } = new();
 }

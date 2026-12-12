@@ -6,10 +6,12 @@ using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
+using PodrozeMaleIDuze.Services.City;
 using PodrozeMaleIDuze.Services.Routing;
 using PodrozeMaleIDuze.Services.Trip;
 using PodrozeMaleIDuze.Services.PlaceImage;
 using PodrozeMaleIDuze.Services.SavedPlace;
+using PodrozeMaleIDuze.Services.Place;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,9 +30,13 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddDefaultTokenProviders()
     .AddErrorDescriber<PolishIdentityErrorDescriber>();
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
 
     options.Events.OnRedirectToLogin = context =>
     {
@@ -51,8 +57,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-builder.Services.AddScoped<ITripService, TripService>();
-
 builder.Services.AddHttpClient<IRoutingService, OsrmRoutingService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
@@ -62,9 +66,11 @@ builder.Services.AddHttpClient<IRoutingService, OsrmRoutingService>(client =>
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ICityService, CityService>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IPlaceImageService, PlaceImageService>();
 builder.Services.AddScoped<ISavedPlaceService, SavedPlaceService>();
+builder.Services.AddScoped<IPlaceService, PlaceService>();
 
 var app = builder.Build();
 
@@ -75,9 +81,13 @@ using (var scope = app.Services.CreateScope())
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Home/StatusCode/500");
     app.UseHsts();
 }
+
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode/{0}"));
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

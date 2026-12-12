@@ -711,6 +711,12 @@ select.role:disabled {
     align-items: start;
 }
 
+.details-column {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
 .details-card {
     background: #fff;
     border: 1px solid var(--line);
@@ -806,7 +812,22 @@ select.role:disabled {
 
 .table-categories .thead,
 .table-categories .tr {
-    grid-template-columns: minmax(220px, 1fr) 130px 100px;
+    grid-template-columns: minmax(220px, 1fr) 130px 170px;
+}
+
+.table-categories .row-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.admin button.cat-delete {
+    color: var(--err);
+}
+
+.admin button.cat-delete:disabled {
+    opacity: .4;
+    cursor: not-allowed;
 }
 
 .cat-add {

@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using PodrozeMaleIDuze.Models;
 
 namespace PodrozeMaleIDuze.Controllers;
 
@@ -20,18 +18,6 @@ public class HomeController : Controller
         return View();
     }
 
-    public IActionResult Travel()
-    {
-        var podroze = new List<string>
-        {
-            "Tatry – górskie wędrówki",
-            "Gdańsk – weekend nad morzem",
-            "Praga – city break",
-            "Rzym – historia i zabytki"
-        };
-        return View();
-    }
-
     public IActionResult Kontakt()
     {
         return View();
@@ -42,9 +28,18 @@ public class HomeController : Controller
         return View();
     }
 
+    // GET /Home/StatusCode/{code}
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    [ActionName("StatusCode")]
+    [Route("Home/StatusCode/{code:int}")]
+    public IActionResult StatusCodePage(int code)
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        if (code is < 400 or > 599)
+            return NotFound();
+
+        Response.StatusCode = code;
+
+        ViewData["Code"] = code;
+        return View("StatusCode");
     }
 }

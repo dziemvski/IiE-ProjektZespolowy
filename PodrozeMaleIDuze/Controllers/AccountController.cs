@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PodrozeMaleIDuze.Models;
 using PodrozeMaleIDuze.Models.ViewModels.RegisterView;
@@ -71,5 +72,45 @@ public class AccountController(IAuthService authService) : Controller
             return RedirectToAction("Index", "Home");
 
         return View(new RegisterViewModel());
+    }
+
+    // POST /Account/Register
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Home");
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await authService.RegisterAsync(model);
+        if (result.Succeeded)
+            return RedirectToAction("Index", "Home");
+
+        AddErrors(result);
+        return View(model);
+    }
+
+    // GET /Account/AccessDenied
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
+    }
+
+    // GET /Account/ForgotPassword
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult ForgotPassword() => View();
+
+    private void AddErrors(IdentityResult result)
+    {
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(string.Empty, error.Description);
     }
 }
