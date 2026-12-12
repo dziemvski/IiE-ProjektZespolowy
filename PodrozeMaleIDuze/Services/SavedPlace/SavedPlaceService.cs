@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Data;
 using PodrozeMaleIDuze.Models.ViewModels.Saved;
+using SavedPlaceEntity = PodrozeMaleIDuze.Models.Entities.SavedPlace;
 
 namespace PodrozeMaleIDuze.Services.SavedPlace;
 
@@ -13,35 +14,70 @@ public class SavedPlaceService(AppDbContext dbContext) : ISavedPlaceService
         var savedPlaces = await dbContext.SavedPlaces
             .AsNoTracking()
             .Where(saved => saved.UserId == userId)
-            .Include(saved => saved.Place)
-                .ThenInclude(place => place.City)
-            .Include(saved => saved.Place)
-                .ThenInclude(place => place.Category)
-            .Include(saved => saved.Place)
-                .ThenInclude(place => place.Images)
             .OrderByDescending(saved => saved.SavedAt)
-            .ToListAsync(cancellationToken);
-
-        var items = savedPlaces.Select(saved => new SavedPlaceItemViewModel
-        {
-            PlaceId = saved.PlaceId,
-            Name = saved.Place.Name,
-            Description = saved.Place.Description,
-            CityName = saved.Place.City.Name,
-            CategoryName = saved.Place.Category.Name,
-            ImageUrl = saved.Place.Images
-                .OrderBy(image => image.Id)
-                .Select(image => $"/uploads/places/{Uri.EscapeDataString(image.FileName)}")
-                .FirstOrDefault(),
-            IsVisited = saved.IsVisited,
-            SavedAt = saved.SavedAt,
-            VisitedAt = saved.VisitedAt
-        }).ToList();
+            .Select(saved => new SavedPlaceItemViewModel
+            {
+                PlaceId = saved.PlaceId,
+                Name = saved.Place.Name,
+                Description = saved.Place.Description,
+                CityName = saved.Place.City.Name,
+                CategoryName = saved.Place.Category.Name,
+                ImageUrl = saved.Place.Images.OrderBy(image => image.Id)
+                    .Select(image => "/uploads/places/" + image.FileName)
+                    .FirstOrDefault(),
+                IsVisited = saved.IsVisited,
+                SavedAt = saved.SavedAt,
+                VisitedAt = saved.VisitedAt
+            }).ToListAsync(cancellationToken);
 
         return new SavedPlacesViewModel
         {
-            ToVisit = items.Where(item => !item.IsVisited).ToList(),
-            Visited = items.Where(item => item.IsVisited).ToList()
+            ToVisit = savedPlaces.Where(item => !item.IsVisited).ToList(),
+            Visited = savedPlaces.Where(item => item.IsVisited).ToList()
         };
     }
+
+    public async Task<bool> SaveAsync(string userId, int placeId, CancellationToken cancellationToken = default)
+    {
+        if (!await dbContext.Places.AnyAsync(place => place.Id == placeId, cancellationToken))
+            return false;
+
+        if (!await dbContext.SavedPlaces.AnyAsync(saved => saved.UserId == userId && saved.PlaceId == placeId, cancellationToken))
+        {
+            dbContext.SavedPlaces.Add(new SavedPlaceEntity { UserId = userId, PlaceId = placeId });
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        return true;
+    }
+
+    public async Task<bool> RemoveAsync(string userId, int placeId, CancellationToken cancellationToken = default)
+    {
+        var saved = await dbContext.SavedPlaces.FirstOrDefaultAsync(
+            item => item.UserId == userId && item.PlaceId == placeId, cancellationToken);
+        if (saved is not null)
+        {
+            dbContext.SavedPlaces.Remove(saved);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        return true;
+    }
+
+    public async Task<bool> SetVisitedAsync(string userId, int placeId, bool isVisited, CancellationToken cancellationToken = default)
+    {
+        var saved = await dbContext.SavedPlaces.FirstOrDefaultAsync(
+            item => item.UserId == userId && item.PlaceId == placeId, cancellationToken);
+        if (saved is null)
+            return false;
+
+        saved.IsVisited = isVisited;
+        saved.VisitedAt = isVisited ? DateTime.UtcNow : null;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<int>> GetSavedPlaceIdsAsync(string userId, CancellationToken cancellationToken = default) =>
+        await dbContext.SavedPlaces.AsNoTracking()
+            .Where(saved => saved.UserId == userId)
+            .Select(saved => saved.PlaceId)
+            .ToListAsync(cancellationToken);
 }

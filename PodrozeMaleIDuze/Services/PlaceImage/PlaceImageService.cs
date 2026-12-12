@@ -88,7 +88,7 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
 
         var safeFileName = Path.GetFileName(image.FileName);
         if (string.IsNullOrWhiteSpace(safeFileName) || safeFileName != image.FileName)
-            return new PlaceImageOperationResult(PlaceImageOperationStatus.UnsupportedFileType);
+            return new PlaceImageOperationResult(PlaceImageOperationStatus.ImageNotFound);
 
         var fullPath = Path.Combine(GetWebRootPath(), "uploads", "places", safeFileName);
         string? pendingDeletePath = null;

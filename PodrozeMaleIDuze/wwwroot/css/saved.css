@@ -129,6 +129,27 @@
     margin-top: 14px;
 }
 
+.saved-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.saved-action {
+    padding: 8px 11px;
+    border: 1px solid #d9ded8;
+    border-radius: 8px;
+    background: #fff;
+    color: #202a26;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.saved-action:hover { border-color: #b89c9c; }
+.saved-action-remove { color: #9c4a3e; }
+
 .saved-card-visited .saved-card-image {
     filter: saturate(.72);
 }

@@ -86,7 +86,12 @@ public class PlaceService(
                 Region = p.City.Region,
                 Images = p.Images
                     .OrderBy(i => i.Id)
-                    .Select(i => i.FileName)
+                    .Select(i => new PlaceImageViewModel
+                    {
+                        Id = i.Id,
+                        Url = "/uploads/places/" + i.FileName,
+                        OriginalName = i.OriginalName
+                    })
                     .ToList()
             })
             .FirstOrDefaultAsync();

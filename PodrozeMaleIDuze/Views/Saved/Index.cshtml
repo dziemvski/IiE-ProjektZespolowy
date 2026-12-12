@@ -7,6 +7,7 @@
 }
 
 <div class="saved-page">
+    <form id="savedAntiForgery" hidden>@Html.AntiForgeryToken()</form>
     <header class="saved-heading">
         <p class="saved-eyebrow">TWOJA KOLEKCJA</p>
         <h1>Zapisane miejsca</h1>
@@ -47,6 +48,14 @@
                                 <p class="saved-card-description">@place.Description</p>
                             }
                             <p class="saved-card-date">Zapisano @place.SavedAt.ToLocalTime().ToString("dd.MM.yyyy")</p>
+                            <div class="saved-card-actions">
+                                <form method="post" action="/api/saved/@place.PlaceId/visited">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="isVisited" value="true" />
+                                    <button type="submit" class="saved-action">Oznacz jako odwiedzone</button>
+                                </form>
+                                <button type="button" class="saved-action saved-action-remove" data-action="remove" data-place-id="@place.PlaceId">Usuń z zapisanych</button>
+                            </div>
                         </div>
                     </article>
                 }
@@ -88,6 +97,14 @@
                                 <p class="saved-card-description">@place.Description</p>
                             }
                             <p class="saved-card-date">Odwiedzono @(place.VisitedAt?.ToLocalTime().ToString("dd.MM.yyyy"))</p>
+                            <div class="saved-card-actions">
+                                <form method="post" action="/api/saved/@place.PlaceId/visited">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="isVisited" value="false" />
+                                    <button type="submit" class="saved-action">Przywróć do odwiedzenia</button>
+                                </form>
+                                <button type="button" class="saved-action saved-action-remove" data-action="remove" data-place-id="@place.PlaceId">Usuń z zapisanych</button>
+                            </div>
                         </div>
                     </article>
                 }
@@ -95,3 +112,7 @@
         }
     </section>
 </div>
+
+@section Scripts {
+    <script src="~/js/saved.js" asp-append-version="true"></script>
+}

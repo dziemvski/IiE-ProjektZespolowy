@@ -1,11 +1,14 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Constants;
+using PodrozeMaleIDuze.Data;
+using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Models.ViewModels.Map;
 
 namespace PodrozeMaleIDuze.Controllers;
 
-public class MapController : Controller
+public class MapController(AppDbContext db) : Controller
 {
     public IActionResult Index()
     {
@@ -22,8 +25,10 @@ public class MapController : Controller
             UserName = User.Identity?.Name ?? string.Empty,
             Email = User.FindFirstValue(ClaimTypes.Email),
             Role = role,
-            // TODO: pobierać z bazy (ApplicationUser.ManagedCityId -> City.Name)
-            ManagedCity = role == Roles.CityAdmin ? "Białystok" : null
+            ManagedCity = role == Roles.CityAdmin
+                ? db.Users.Where(user => user.Id == User.FindFirstValue(ClaimTypes.NameIdentifier))
+                    .Select(user => user.ManagedCity!.Name).FirstOrDefault()
+                : null
         };
 
         return View(model);

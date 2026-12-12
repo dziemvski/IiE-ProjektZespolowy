@@ -8,12 +8,12 @@ using PodrozeMaleIDuze.Services.PlaceImage;
 namespace PodrozeMaleIDuze.Controllers;
 
 [Authorize(Roles = Roles.Admin + "," + Roles.CityAdmin)]
-[Route("Places")]
+[Route("api/place-images")]
 public class PlaceImagesController(
     IPlaceImageService placeImageService,
     UserManager<ApplicationUser> userManager) : Controller
 {
-    [HttpPost("{placeId:int}/Images/Upload")]
+    [HttpPost("{placeId:int}/upload")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(int placeId, IFormFile? file, CancellationToken cancellationToken)
     {
@@ -37,7 +37,7 @@ public class PlaceImagesController(
         });
     }
 
-    [HttpPost("Images/Delete/{imageId:int}")]
+    [HttpDelete("{imageId:int}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int imageId, CancellationToken cancellationToken)
     {
