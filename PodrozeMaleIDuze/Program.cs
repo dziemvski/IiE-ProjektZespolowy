@@ -8,6 +8,7 @@ using PodrozeMaleIDuze.Services.Category;
 using PodrozeMaleIDuze.Services.City;
 using PodrozeMaleIDuze.Services.Routing;
 using PodrozeMaleIDuze.Services.Trip;
+using PodrozeMaleIDuze.Services.Place;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +65,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ICityService, CityService>();
 builder.Services.AddScoped<ITripService, TripService>();
+builder.Services.AddScoped<IPlaceService, PlaceService>();
 
 var app = builder.Build();
 
