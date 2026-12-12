@@ -14,7 +14,7 @@ public class LookupController(ICategoryService categoryService, ICityService cit
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories()
     {
-        var categories = await categoryService.GetAllAsync();
+        var categories = await categoryService.GetOptionsAsync();
         return Ok(categories);
     }
 
@@ -22,7 +22,7 @@ public class LookupController(ICategoryService categoryService, ICityService cit
     [HttpGet("cities")]
     public async Task<IActionResult> GetCities()
     {
-        var cities = await cityService.GetAllAsync();
+        var cities = await cityService.GetOptionsAsync();
         return Ok(cities);
     }
 }

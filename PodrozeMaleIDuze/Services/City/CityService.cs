@@ -6,7 +6,7 @@ namespace PodrozeMaleIDuze.Services.City;
 
 public class CityService(AppDbContext context) : ICityService
 {
-    public async Task<IReadOnlyList<CityOptionViewModel>> GetAllAsync()
+    public async Task<IReadOnlyList<CityOptionViewModel>> GetOptionsAsync()
     {
         return await context.Cities
             .AsNoTracking()
