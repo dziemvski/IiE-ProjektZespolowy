@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Constants;
-using PodrozeMaleIDuze.Models;
 using PodrozeMaleIDuze.Models.Entities;
 
 namespace PodrozeMaleIDuze.Data;
@@ -21,6 +20,7 @@ public static class DbSeeder
         await SeedAdminAsync(userManager, configuration, logger);
         await SeedCitiesAsync(context);
         await SeedCityAdminAsync(userManager, context, configuration, logger);
+        await SeedPlacesAsync(context, userManager, configuration, logger);
     }
 
     private static async Task SeedCityAdminAsync(UserManager<ApplicationUser> userManager,
@@ -145,6 +145,61 @@ public static class DbSeeder
             new City { Name = "Kraków", Region = "małopolskie" },
             new City { Name = "Warszawa", Region = "mazowieckie" },
             new City { Name = "Wrocław", Region = "dolnośląskie" });
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedPlacesAsync(AppDbContext context, UserManager<ApplicationUser> userManager,
+        IConfiguration configuration, ILogger logger)
+    {
+        if (await context.Places.AnyAsync())
+            return;
+
+        var adminEmail = configuration["SeedAdmin:Email"];
+        var admin = string.IsNullOrWhiteSpace(adminEmail) ? null : await userManager.FindByEmailAsync(adminEmail);
+
+        if (admin is null)
+        {
+            logger.LogWarning("Brak konta administratora - pomijam dodawanie przykładowych miejsc.");
+            return;
+        }
+
+        var categories = (await context.Categories.ToListAsync())
+            .GroupBy(c => c.Name)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var cities = (await context.Cities.ToListAsync())
+            .GroupBy(c => c.Name)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        foreach (var seed in PlaceSeedData.Places)
+        {
+            if (!categories.TryGetValue(seed.Category, out var category))
+            {
+                category = new Category { Name = seed.Category };
+                context.Categories.Add(category);
+                categories[seed.Category] = category;
+            }
+
+            if (!cities.TryGetValue(seed.City, out var city))
+            {
+                city = new City { Name = seed.City, Region = seed.Region };
+                context.Cities.Add(city);
+                cities[seed.City] = city;
+            }
+
+            context.Places.Add(new Place
+            {
+                Name = seed.Name,
+                Description = seed.Description,
+                Latitude = seed.Latitude,
+                Longitude = seed.Longitude,
+                Category = category,
+                City = city,
+                CreatedByUserId = admin.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
 
         await context.SaveChangesAsync();
     }

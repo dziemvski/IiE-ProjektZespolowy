@@ -5,6 +5,7 @@ const role = cfg.role || 'Guest';                 // Admin | CityAdmin | User | 
 const isAdmin = role === 'Admin';
 const isCityAdmin = role === 'CityAdmin';
 const myCities = isCityAdmin && cfg.city ? [cfg.city] : [];
+const myCityId = isCityAdmin && cfg.cityId ? Number(cfg.cityId) : null;
 const canEditPlaces = isAdmin || isCityAdmin;
 
 const CATS = {
@@ -18,411 +19,7 @@ const CATS = {
 };
 const REGIONS = ['dolnośląskie', 'kujawsko-pomorskie', 'lubelskie', 'lubuskie', 'łódzkie', 'małopolskie', 'mazowieckie', 'opolskie', 'podkarpackie', 'podlaskie', 'pomorskie', 'śląskie', 'świętokrzyskie', 'warmińsko-mazurskie', 'wielkopolskie', 'zachodniopomorskie'];
 
-let places = [
-    {
-        id: 1,
-        slug: 'zamek-w-malborku',
-        name: 'Zamek w Malborku',
-        category: 'Zamki',
-        city: 'Malbork',
-        region: 'pomorskie',
-        lat: 54.0397,
-        lon: 19.0280,
-        pop: 98,
-        tags: 'zamek krzyżacy gotyk unesco',
-        desc: 'Największy ceglany zamek na świecie, dawna siedziba wielkich mistrzów zakonu krzyżackiego. Wpisany na listę UNESCO.'
-    },
-    {
-        id: 2,
-        slug: 'morskie-oko',
-        name: 'Morskie Oko',
-        category: 'Góry',
-        city: 'Zakopane',
-        region: 'małopolskie',
-        lat: 49.2013,
-        lon: 20.0710,
-        pop: 99,
-        tags: 'tatry jezioro szlak góry natura',
-        desc: 'Największe jezioro w Tatrach, otoczone strzelistymi szczytami. Dojście asfaltową drogą z Palenicy Białczańskiej.'
-    },
-    {
-        id: 3,
-        slug: 'puszcza-bialowieska',
-        name: 'Puszcza Białowieska',
-        category: 'Natura',
-        city: 'Białowieża',
-        region: 'podlaskie',
-        lat: 52.7036,
-        lon: 23.8436,
-        pop: 90,
-        tags: 'las żubry park narodowy unesco',
-        desc: 'Jeden z ostatnich lasów pierwotnych Europy i ostoja żubra. Wpisana na listę UNESCO.'
-    },
-    {
-        id: 4,
-        slug: 'wawel',
-        name: 'Wzgórze Wawelskie',
-        category: 'Zamki',
-        city: 'Kraków',
-        region: 'małopolskie',
-        lat: 50.0540,
-        lon: 19.9354,
-        pop: 97,
-        tags: 'zamek królewski katedra kraków',
-        desc: 'Wzgórze z Zamkiem Królewskim i katedrą — przez wieki siedziba polskich królów.'
-    },
-    {
-        id: 5,
-        slug: 'kopalnia-wieliczka',
-        name: 'Kopalnia Soli „Wieliczka”',
-        category: 'Zabytki',
-        city: 'Wieliczka',
-        region: 'małopolskie',
-        lat: 49.9833,
-        lon: 20.0550,
-        pop: 94,
-        tags: 'kopalnia sól podziemia unesco',
-        desc: 'Zabytkowa kopalnia soli z podziemnymi komorami, kaplicami i jeziorami. Lista UNESCO.'
-    },
-    {
-        id: 6,
-        slug: 'zamek-ksiaz',
-        name: 'Zamek Książ',
-        category: 'Zamki',
-        city: 'Wałbrzych',
-        region: 'dolnośląskie',
-        lat: 50.8425,
-        lon: 16.2919,
-        pop: 86,
-        tags: 'zamek podziemia ogrody',
-        desc: 'Jeden z największych zamków w Polsce, z tarasami ogrodowymi i tajemniczymi podziemiami.'
-    },
-    {
-        id: 7,
-        slug: 'sniezka',
-        name: 'Śnieżka',
-        category: 'Góry',
-        city: 'Karpacz',
-        region: 'dolnośląskie',
-        lat: 50.7360,
-        lon: 15.7400,
-        pop: 84,
-        tags: 'karkonosze szczyt szlak góry',
-        desc: 'Najwyższy szczyt Karkonoszy (1603 m) z charakterystycznym obserwatorium na wierzchołku.'
-    },
-    {
-        id: 8,
-        slug: 'wydmy-leba',
-        name: 'Ruchome wydmy w Łebie',
-        category: 'Natura',
-        city: 'Łeba',
-        region: 'pomorskie',
-        lat: 54.7400,
-        lon: 17.5300,
-        pop: 82,
-        tags: 'wydmy morze bałtyk park narodowy plaża',
-        desc: 'Słowiński Park Narodowy: ruchome wydmy nad Bałtykiem — krajobraz jak z pustyni, tuż przy morzu.'
-    },
-    {
-        id: 9,
-        slug: 'gdansk-stare-miasto',
-        name: 'Główne Miasto w Gdańsku',
-        category: 'Miasta',
-        city: 'Gdańsk',
-        region: 'pomorskie',
-        lat: 54.3489,
-        lon: 18.6532,
-        pop: 92,
-        tags: 'starówka długi targ żuraw miasto',
-        desc: 'Długi Targ, Żuraw i kamienice nad Motławą — morski charakter starego Gdańska.'
-    },
-    {
-        id: 10,
-        slug: 'rynek-wroclaw',
-        name: 'Rynek we Wrocławiu',
-        category: 'Miasta',
-        city: 'Wrocław',
-        region: 'dolnośląskie',
-        lat: 51.1100,
-        lon: 17.0320,
-        pop: 91,
-        tags: 'rynek ratusz krasnale miasto starówka',
-        desc: 'Jeden z największych rynków w Europie, z gotyckim ratuszem i krasnalami na każdym kroku.'
-    },
-    {
-        id: 11,
-        slug: 'zamek-niedzica',
-        name: 'Zamek w Niedzicy',
-        category: 'Zamki',
-        city: 'Niedzica',
-        region: 'małopolskie',
-        lat: 49.4228,
-        lon: 20.3194,
-        pop: 74,
-        tags: 'zamek pieniny jezioro',
-        desc: 'Zamek na skale nad Jeziorem Czorsztyńskim, z widokiem na Pieniny.'
-    },
-    {
-        id: 12,
-        slug: 'mikolajki',
-        name: 'Mikołajki i Śniardwy',
-        category: 'Woda',
-        city: 'Mikołajki',
-        region: 'warmińsko-mazurskie',
-        lat: 53.8030,
-        lon: 21.5710,
-        pop: 85,
-        tags: 'mazury jeziora żagle woda natura',
-        desc: 'Serce Wielkich Jezior Mazurskich — żagle, pomosty i szlaki wodne.'
-    },
-    {
-        id: 13,
-        slug: 'biebrza',
-        name: 'Biebrzański Park Narodowy',
-        category: 'Natura',
-        city: 'Goniądz',
-        region: 'podlaskie',
-        lat: 53.4500,
-        lon: 22.6000,
-        pop: 70,
-        tags: 'bagna ptaki park narodowy rzeka',
-        desc: 'Największy park narodowy w Polsce: rozległe bagna i raj dla obserwatorów ptaków.'
-    },
-    {
-        id: 14,
-        slug: 'kazimierz-dolny',
-        name: 'Kazimierz Dolny',
-        category: 'Miasta',
-        city: 'Kazimierz Dolny',
-        region: 'lubelskie',
-        lat: 51.3220,
-        lon: 21.9480,
-        pop: 80,
-        tags: 'miasteczko wisła wąwozy rynek',
-        desc: 'Miasteczko nad Wisłą z renesansowym rynkiem, wąwozami lessowymi i galeriami.'
-    },
-    {
-        id: 15,
-        slug: 'muzeum-powstania',
-        name: 'Muzeum Powstania Warszawskiego',
-        category: 'Muzea',
-        city: 'Warszawa',
-        region: 'mazowieckie',
-        lat: 52.2322,
-        lon: 20.9811,
-        pop: 88,
-        tags: 'muzeum historia warszawa',
-        desc: 'Interaktywne muzeum opowiadające historię powstania z 1944 roku.'
-    },
-    {
-        id: 16,
-        slug: 'tarnica',
-        name: 'Tarnica',
-        category: 'Góry',
-        city: 'Wołosate',
-        region: 'podkarpackie',
-        lat: 49.0750,
-        lon: 22.7270,
-        pop: 78,
-        tags: 'bieszczady połoniny szczyt szlak góry',
-        desc: 'Najwyższy szczyt polskich Bieszczadów (1346 m), z panoramą połonin.'
-    },
-    {
-        id: 17,
-        slug: 'zamek-ogrodzieniec',
-        name: 'Zamek Ogrodzieniec',
-        category: 'Zamki',
-        city: 'Podzamcze',
-        region: 'śląskie',
-        lat: 50.4530,
-        lon: 19.5280,
-        pop: 76,
-        tags: 'ruiny zamek jura orle gniazda',
-        desc: 'Ruiny zamku na Szlaku Orlich Gniazd, wśród wapiennych skał Jury.'
-    },
-    {
-        id: 18,
-        slug: 'palac-branickich',
-        name: 'Pałac Branickich',
-        category: 'Zabytki',
-        city: 'Białystok',
-        region: 'podlaskie',
-        lat: 53.1306,
-        lon: 23.1650,
-        pop: 72,
-        tags: 'pałac barok ogród białystok',
-        desc: 'Barokowy pałac zwany Wersalem Podlasia, z ogrodem w stylu francuskim.'
-    },
-    {
-        id: 19,
-        slug: 'rynek-kosciuszki',
-        name: 'Rynek Kościuszki i Ratusz',
-        category: 'Miasta',
-        city: 'Białystok',
-        region: 'podlaskie',
-        lat: 53.1316,
-        lon: 23.1594,
-        pop: 69,
-        tags: 'rynek ratusz starówka miasto białystok',
-        desc: 'Serce Białegostoku z odbudowanym ratuszem, w którym mieści się Muzeum Podlaskie.'
-    },
-    {
-        id: 20,
-        slug: 'muzeum-pamieci-sybiru',
-        name: 'Muzeum Pamięci Sybiru',
-        category: 'Muzea',
-        city: 'Białystok',
-        region: 'podlaskie',
-        lat: 53.1268,
-        lon: 23.1717,
-        pop: 66,
-        tags: 'muzeum historia białystok sybir',
-        desc: 'Nowoczesne muzeum opowiadające o losach Polaków zesłanych na Syberię.'
-    },
-    {
-        id: 21,
-        slug: 'tykocin',
-        name: 'Tykocin — zamek i synagoga',
-        category: 'Zabytki',
-        city: 'Tykocin',
-        region: 'podlaskie',
-        lat: 53.2054,
-        lon: 22.7724,
-        pop: 71,
-        tags: 'zamek synagoga miasteczko narew',
-        desc: 'Klimatyczne miasteczko nad Narwią z odbudowanym zamkiem i jedną z najpiękniejszych synagog w Polsce.'
-    },
-    {
-        id: 22,
-        slug: 'monaster-suprasl',
-        name: 'Monaster w Supraślu',
-        category: 'Zabytki',
-        city: 'Supraśl',
-        region: 'podlaskie',
-        lat: 53.2148,
-        lon: 23.3358,
-        pop: 63,
-        tags: 'klasztor cerkiew ikony muzeum',
-        desc: 'Prawosławny monaster z Muzeum Ikon, otoczony lasami Puszczy Knyszyńskiej.'
-    },
-    {
-        id: 23,
-        slug: 'puszcza-knyszynska',
-        name: 'Puszcza Knyszyńska',
-        category: 'Natura',
-        city: 'Supraśl',
-        region: 'podlaskie',
-        lat: 53.3000,
-        lon: 23.4200,
-        pop: 58,
-        tags: 'las szlak rower natura puszcza',
-        desc: 'Rozległy kompleks leśny z szlakami pieszymi i rowerowymi tuż za Białymstokiem.'
-    },
-    {
-        id: 24,
-        slug: 'meczet-kruszyniany',
-        name: 'Meczet w Kruszynianach',
-        category: 'Zabytki',
-        city: 'Kruszyniany',
-        region: 'podlaskie',
-        lat: 53.1794,
-        lon: 23.8022,
-        pop: 60,
-        tags: 'meczet tatarzy drewniany szlak tatarski',
-        desc: 'Drewniany meczet polskich Tatarów — jeden z najstarszych w kraju, na Szlaku Tatarskim.'
-    },
-    {
-        id: 25,
-        slug: 'narwianski-park',
-        name: 'Narwiański Park Narodowy',
-        category: 'Natura',
-        city: 'Kurowo',
-        region: 'podlaskie',
-        lat: 53.0697,
-        lon: 22.7861,
-        pop: 57,
-        tags: 'rzeka bagna kładki park narodowy narew',
-        desc: 'Polska Amazonia — labirynt koryt Narwi, który można przejść po pływających kładkach.'
-    },
-    {
-        id: 26,
-        slug: 'palac-choroszcz',
-        name: 'Muzeum Wnętrz Pałacowych',
-        category: 'Muzea',
-        city: 'Choroszcz',
-        region: 'podlaskie',
-        lat: 53.1458,
-        lon: 22.9839,
-        pop: 52,
-        tags: 'pałac muzeum wnętrza park',
-        desc: 'Letnia rezydencja Branickich z zabytkowymi wnętrzami i parkiem.'
-    },
-    {
-        id: 27,
-        slug: 'kanal-augustowski',
-        name: 'Kanał Augustowski — śluza Przewięź',
-        category: 'Woda',
-        city: 'Augustów',
-        region: 'podlaskie',
-        lat: 53.9537,
-        lon: 23.0645,
-        pop: 74,
-        tags: 'kanał śluza kajaki jeziora woda',
-        desc: 'Zabytkowa droga wodna z XIX wieku — rejsy, kajaki i działające śluzy.'
-    },
-    {
-        id: 28,
-        slug: 'klasztor-wigry',
-        name: 'Pokamedulski klasztor w Wigrach',
-        category: 'Zabytki',
-        city: 'Wigry',
-        region: 'podlaskie',
-        lat: 54.0700,
-        lon: 23.0650,
-        pop: 68,
-        tags: 'klasztor jezioro wigry kameduli',
-        desc: 'Barokowy klasztor na półwyspie jeziora Wigry, z widokiem na Wigierski Park Narodowy.'
-    },
-    {
-        id: 29,
-        slug: 'zalew-siemianowka',
-        name: 'Zalew Siemianówka',
-        category: 'Woda',
-        city: 'Siemianówka',
-        region: 'podlaskie',
-        lat: 52.9200,
-        lon: 23.8200,
-        pop: 45,
-        tags: 'zalew ptaki jezioro woda',
-        desc: 'Duży zbiornik na Narwi — miejsce obserwacji ptaków i wędkowania na skraju Puszczy Białowieskiej.'
-    },
-    {
-        id: 30,
-        slug: 'grabarka',
-        name: 'Święta Góra Grabarka',
-        category: 'Zabytki',
-        city: 'Grabarka',
-        region: 'podlaskie',
-        lat: 52.5869,
-        lon: 22.9306,
-        pop: 55,
-        tags: 'sanktuarium krzyże cerkiew pielgrzymka',
-        desc: 'Najważniejsze sanktuarium prawosławne w Polsce, z tysiącami krzyży przyniesionych przez pielgrzymów.'
-    },
-    {
-        id: 31,
-        slug: 'drohiczyn',
-        name: 'Drohiczyn nad Bugiem',
-        category: 'Miasta',
-        city: 'Drohiczyn',
-        region: 'podlaskie',
-        lat: 52.3967,
-        lon: 22.6597,
-        pop: 48,
-        tags: 'miasteczko bug skarpa widok',
-        desc: 'Dawna stolica Podlasia na wysokiej skarpie z pięknym widokiem na dolinę Bugu.'
-    },
-];
+let places = [];
 
 const LOCATIONS = {
     'Białystok': [53.1325, 23.1688],
@@ -671,7 +268,7 @@ let activeId = null, firstDrop = true;
 function pinIcon(color, extraClass = '') {
     return L.divIcon({
         className: ('pin ' + extraClass).trim(), iconSize: [24, 34], iconAnchor: [12, 34],
-        html: `<svg viewBox="0 0 24 34"><path class="shape" d="${PIN}" fill="${color}"/><circle cx="12" cy="11.5" r="4.4" fill="#fff"/></svg>`
+        html: `<svg viewBox="0 0 24 34"><path class="shape" d="${PIN}" fill="${color ?? '#B89C9C'}"/><circle cx="12" cy="11.5" r="4.4" fill="#fff"/></svg>`
     });
 }
 
@@ -695,7 +292,7 @@ function renderPins() {
             markers.set(p.id, m);
         } else {
             m.setLatLng([p.lat, p.lon]);
-            m.getElement().querySelector('.shape').setAttribute('fill', CATS[p.category]?.color);
+            m.getElement().querySelector('.shape').setAttribute('fill', CATS[p.category]?.color ?? '#B89C9C');
             m.getElement().title = p.name;
         }
     });
@@ -738,13 +335,35 @@ const ICON = {
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
 };
-const canManage = p => isAdmin || (isCityAdmin && myCities.includes(p.city));
+const canManage = p => isAdmin || (isCityAdmin && p.cityId === myCityId);
 
-function select(id) {
+async function loadDetails(p) {
+    if (p.detailsLoaded) return;
+
+    try {
+        const res = await fetch(`/api/places/${p.id}`);
+
+        if (!res.ok) {
+            throw new Error(`GET /api/places/${p.id}: ${res.status}`);
+        }
+
+        const details = await res.json();
+        p.desc = details.desc ?? '';
+        p.images = details.images;
+        p.detailsLoaded = true;
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function select(id) {
     const p = places.find(x => x.id === id);
     if (!p) return;
     activeId = id;
     markActive();
+
+    await loadDetails(p);
+    if (activeId !== id) return;
     const sheet = $('#sheet');
     const fill = () => {
         $('#sheetPhotos').innerHTML = [0, 1, 2].map(i =>
@@ -754,7 +373,7 @@ function select(id) {
       <div class="top"><span class="tag"><i style="background:${c}"></i>${esc(p.category)}</span><span>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</span></div>
       <h2>${esc(p.name)}</h2>
       <p class="where">${esc(p.city)} · ${esc(p.region)} · ${kmTo(p)} km od: ${esc(userLoc.name)}</p>
-      <p class="desc">${esc(p.desc)}</p>
+      <p class="desc">${esc(p.desc || (p.detailsLoaded ? 'Brak opisu.' : 'Nie udało się wczytać opisu.'))}</p>
       <div class="actions">
         <button class="btn dark" id="aGallery">${ICON.grid}Pełna galeria</button>
         <a class="btn" href="${gmaps(p)}" target="_blank" rel="noopener">${ICON.ext}Google Maps</a>
@@ -781,7 +400,7 @@ function select(id) {
     }
     sheet.setAttribute('aria-hidden', 'false');
     flyTo(p);
-    history.replaceState(null, '', '?miejsce=' + p.slug);
+    history.replaceState(null, '', '?miejsce=' + p.id);
 }
 
 function closeSheet() {
@@ -910,7 +529,7 @@ function applyFilter(animate) {
     $('#count').textContent = filtering ? `Znaleziono ${hits.length} z ${near.length} miejsc w promieniu ${radiusKm} km` : `${near.length} ${plMiejsc(near.length)} w promieniu ${radiusKm} km`;
     $('#results').classList.toggle('show', filtering);
     $('#resultList').innerHTML = hits.length
-        ? hits.sort((a, b) => kmTo(a) - kmTo(b)).map(p => `<li class="row" data-id="${p.id}"><i style="background:${CATS[p.category].color}"></i><span class="grow"><b>${esc(p.name)}</b><small>${esc(p.city)} · ${esc(p.category)} · ${kmTo(p)} km</small></span></li>`).join('')
+        ? hits.sort((a, b) => kmTo(a) - kmTo(b)).map(p => `<li class="row" data-id="${p.id}"><i style="background:${CATS[p.category]?.color ?? '#B89C9C'}"></i><span class="grow"><b>${esc(p.name)}</b><small>${esc(p.city)} · ${esc(p.category)} · ${kmTo(p)} km</small></span></li>`).join('')
         : `<li class="empty">Nic nie znaleziono w promieniu ${radiusKm} km.${radiusKm < 50 ? ' Spróbuj 50 km.' : ''}</li>`;
     $('#resultList').querySelectorAll('.row').forEach(r => r.onclick = () => select(+r.dataset.id));
 }
@@ -946,8 +565,56 @@ function renderWho() {
 }
 
 let editingId = null, picking = false, ghost = null;
-$('#fCat').innerHTML = Object.keys(CATS).map(c => `<option>${c}</option>`).join('');
 $('#fRegion').innerHTML = REGIONS.map(r => `<option>${r}</option>`).join('');
+
+let categoryOptions = [], cityOptions = [];
+
+function renderFormOptions() {
+    $('#fCat').innerHTML = categoryOptions
+        .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+
+    const cities = isAdmin ? cityOptions : cityOptions.filter(c => c.id === myCityId);
+    $('#fCity').innerHTML = cities
+        .map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+
+    syncRegion();
+}
+
+function syncRegion() {
+    const city = cityOptions.find(c => c.id === Number($('#fCity').value));
+    $('#fRegion').value = city?.region ?? '';
+}
+
+$('#fCity').onchange = syncRegion;
+
+async function api(method, url, body) {
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
+    const res = await fetch(url, {
+        method,
+        headers: {'Content-Type': 'application/json', 'RequestVerificationToken': token},
+        body: body ? JSON.stringify(body) : undefined
+    });
+
+    if (res.ok) {
+        return res.status === 204 ? null : res.json();
+    }
+
+    throw new Error(await apiErrorMessage(res));
+}
+
+async function apiErrorMessage(res) {
+    try {
+        const data = await res.json();
+        if (data.error) return data.error;
+        if (data.errors) return Object.values(data.errors).flat().join(' ');
+    } catch {
+    }
+
+    if (res.status === 401) return 'Sesja wygasła — zaloguj się ponownie.';
+    if (res.status === 403) return 'Nie masz uprawnień do tej operacji.';
+    return `Błąd serwera (${res.status}). Spróbuj ponownie.`;
+}
 
 function renderManage() {
     if (!canEditPlaces) return;
@@ -959,7 +626,7 @@ function renderManage() {
     }
     $('#manageList').innerHTML = list.length ? '' : '<li class="empty">Brak miejsc w Twoim mieście — dodaj pierwsze.</li>';
     if (list.length) $('#manageList').innerHTML = list.map(p => `
-    <li class="row" data-id="${p.id}"><i style="background:${CATS[p.category].color}"></i>
+    <li class="row" data-id="${p.id}"><i style="background:${CATS[p.category]?.color ?? '#B89C9C'}"></i>
       <span class="grow"><b>${esc(p.name)}</b><small>${esc(p.city)} · ${esc(p.region)}</small></span>
       <span class="tools"><button class="tool ed" title="Edytuj">${ICON.edit}</button><button class="tool del" title="Usuń">${ICON.trash}</button></span></li>`).join('');
     $('#manageList').querySelectorAll('.row').forEach(r => {
@@ -972,7 +639,7 @@ function renderManage() {
 
 function armDelete(btn, p, confirmText) {
     const orig = btn.innerHTML;
-    btn.onclick = () => {
+    btn.onclick = async () => {
         if (!btn.classList.contains('confirm')) {
             btn.classList.add('confirm');
             if (confirmText) btn.innerHTML = ICON.trash + confirmText;
@@ -985,6 +652,21 @@ function armDelete(btn, p, confirmText) {
             }, 2600);
             return;
         }
+
+        clearTimeout(btn._t);
+        btn.disabled = true;
+
+        try {
+            await api('DELETE', `/api/places/${p.id}`);
+        } catch (ex) {
+            btn.disabled = false;
+            btn.classList.remove('confirm');
+            btn.innerHTML = orig;
+            btn.title = 'Usuń';
+            toast(esc(ex.message));
+            return;
+        }
+
         places = places.filter(x => x.id !== p.id);
         favs.delete(p.id);
         saveFavs();
@@ -994,26 +676,30 @@ function armDelete(btn, p, confirmText) {
     };
 }
 
-function openForm(p) {
+async function openForm(p) {
     const f = $('#placeForm');
+
+    if (p) {
+        await loadDetails(p);
+        if (!p.detailsLoaded) {
+            toast('Nie udało się wczytać danych miejsca. Spróbuj ponownie.');
+            return;
+        }
+    }
+
     editingId = p ? p.id : null;
     f.reset();
     $('#formErr').textContent = '';
-    setupCityField();
     if (p) {
         f.name.value = p.name;
-        f.category.value = p.category;
-        f.region.value = p.region;
-        f.city.value = p.city;
+        f.category.value = p.categoryId;
+        f.city.value = p.cityId;
         f.desc.value = p.desc;
         f.lat.value = p.lat;
         f.lon.value = p.lon;
-    } else if (isCityAdmin) {
-        f.city.value = myCities[0];
-        const c = LOCATIONS[myCities[0]] || cityCenter(myCities[0]);
-        if (c) f.region.value = regionAt(c[1], c[0]) || f.region.value;
     }
-    f.region.disabled = isCityAdmin;
+    syncRegion();
+    f.region.disabled = true;
     $('#saveBtn').textContent = p ? 'Zapisz zmiany' : 'Dodaj';
     $('#formWrap').classList.add('open');
     $('#addBtn').style.display = 'none';
@@ -1022,23 +708,12 @@ function openForm(p) {
     setTimeout(() => f.name.focus(), 300);
 }
 
-/* admin miasta: zamiast wolnego tekstu lista jego miast */
 function cityCenter(name) {
     const f = GEO.cities.features.find(x => x.properties.name === name);
     if (!f) return null;
     const ring = (f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates[0])[0];
     const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
     return [(Math.min(...ys) + Math.max(...ys)) / 2, (Math.min(...xs) + Math.max(...xs)) / 2];
-}
-
-function setupCityField() {
-    const lab = $('#cityLabel'), old = lab.querySelector('[name=city]');
-    if (isCityAdmin && old.tagName !== 'SELECT') {
-        const sel = document.createElement('select');
-        sel.name = 'city';
-        sel.innerHTML = myCities.map(c => `<option>${esc(c)}</option>`).join('');
-        old.replaceWith(sel);
-    }
 }
 
 function closeForm() {
@@ -1051,48 +726,61 @@ function closeForm() {
 
 $('#addBtn').onclick = () => openForm(null);
 $('#cancelBtn').onclick = closeForm;
-$('#placeForm').addEventListener('submit', e => {
+$('#placeForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, err = $('#formErr');
+    err.textContent = '';
+
     const lat = parseFloat(String(f.lat.value).replace(',', '.')),
         lon = parseFloat(String(f.lon.value).replace(',', '.'));
+    const cityId = Number(f.city.value);
+    const cityName = cityOptions.find(c => c.id === cityId)?.name;
+
     if (!f.name.value.trim()) return (err.textContent = 'Podaj nazwę miejsca.', f.name.focus());
-    if (!f.city.value.trim()) return (err.textContent = 'Podaj miasto.', f.city.focus());
+    if (!cityId) return (err.textContent = 'Wybierz miasto.');
     if (!(lat >= 49 && lat <= 54.9 && lon >= 14.1 && lon <= 24.2)) return (err.textContent = 'Współrzędne muszą wskazywać miejsce w Polsce — użyj „Wskaż na mapie”.');
-    const city = f.city.value.trim();
     if (isCityAdmin) {
-        if (!myCities.includes(city)) return (err.textContent = 'Możesz dodawać miejsca tylko w swoim mieście.');
-        const cf = GEO.cities.features.find(x => x.properties.name === city);
-        if (cf && !inFeature([lon, lat], cf)) return (err.textContent = `To miejsce leży poza granicą miasta ${city}. Wskaż punkt w jego obrębie.`);
+        const cf = GEO.cities.features.find(x => x.properties.name === cityName);
+        if (cf && !inFeature([lon, lat], cf)) return (err.textContent = `To miejsce leży poza granicą miasta ${cityName}. Wskaż punkt w jego obrębie.`);
     }
-    const data = {
+
+    const body = {
         name: f.name.value.trim(),
-        category: f.category.value,
-        region: isCityAdmin ? (regionAt(lon, lat) || f.region.value) : f.region.value,
-        city,
-        desc: f.desc.value.trim() || 'Brak opisu.',
-        lat,
-        lon
+        description: f.desc.value.trim() || null,
+        latitude: lat,
+        longitude: lon,
+        cityId,
+        categoryId: Number(f.category.value)
     };
-    if (editingId) {
-        Object.assign(places.find(p => p.id === editingId), data);
-        toast('Zapisano zmiany');
-    } else {
-        const id = Math.max(0, ...places.map(p => p.id)) + 1;
-        places.push({id, slug: norm(data.name).replace(/[^a-z0-9]+/g, '-'), pop: 50, tags: '', ...data});
-        editingId = id;
-        toast('Dodano miejsce');
+
+    const isEdit = editingId !== null;
+    const saveBtn = $('#saveBtn');
+    saveBtn.disabled = true;
+
+    try {
+        const saved = isEdit
+            ? await api('PUT', `/api/places/${editingId}`, body)
+            : await api('POST', '/api/places', body);
+
+        const place = {...toMapPlace(saved), desc: saved.desc ?? '', images: saved.images, detailsLoaded: true};
+        const i = places.findIndex(p => p.id === place.id);
+        if (i >= 0) places[i] = place; else places.push(place);
+
+        toast(isEdit ? 'Zapisano zmiany' : 'Dodano miejsce');
+        closeForm();
+        refreshAll();
+        select(place.id);
+    } catch (ex) {
+        err.textContent = ex.message;
+    } finally {
+        saveBtn.disabled = false;
     }
-    const id = editingId;
-    closeForm();
-    refreshAll();
-    select(id);
 });
 $('#pickBtn').onclick = () => picking ? stopPick() : startPick();
 
 function startPick() {
     if (isCityAdmin) {
-        const c = cityCenter($('#placeForm').city.value);
+        const c = cityCenter(myCities[0]);
         if (c) map.flyTo([c[0], c[1]], 12);
     }
     picking = true;
@@ -1113,12 +801,16 @@ function pickAt(ll) {
     const f = $('#placeForm');
     f.lat.value = ll.lat.toFixed(4);
     f.lon.value = ll.lng.toFixed(4);
-    const reg = regionAt(ll.lng, ll.lat);
-    if (reg) f.region.value = reg;
     const c = cityAt(ll.lng, ll.lat);
     if (isCityAdmin) {
-        $('#formErr').textContent = c && myCities.includes(c) ? '' : `Uwaga: ten punkt jest poza granicą miasta ${f.city.value}.`;
-    } else if (c && !f.city.value.trim()) f.city.value = c;
+        $('#formErr').textContent = c && myCities.includes(c) ? '' : `Uwaga: ten punkt jest poza granicą miasta ${myCities[0]}.`;
+    } else {
+        const match = cityOptions.find(x => x.name === c);
+        if (match) {
+            f.city.value = match.id;
+            syncRegion();
+        }
+    }
     setGhost([ll.lng, ll.lat]);
     stopPick();
 }
@@ -1148,12 +840,65 @@ function refreshAll() {
     renderManage();
 }
 
-renderWho();
-refreshAll();
-updateArea(false);
-const start = new URLSearchParams(location.search).get('miejsce');
-fitArea(0);
-if (start) {
-    const p = places.find(x => x.slug === start);
-    if (p) setTimeout(() => select(p.id), 400);
+const toMapPlace = p => ({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    categoryId: p.categoryId,
+    city: p.city,
+    cityId: p.cityId,
+    region: p.region,
+    lat: p.lat,
+    lon: p.lon,
+    desc: '',
+    tags: '',
+    pop: 0
+});
+
+async function loadPlaces() {
+    const res = await fetch('/api/places');
+
+    if (!res.ok) {
+        throw new Error(`GET /api/places: ${res.status}`);
+    }
+
+    places = (await res.json()).map(toMapPlace);
 }
+
+async function loadLookups() {
+    const [catsRes, citiesRes] = await Promise.all([
+        fetch('/api/categories'),
+        fetch('/api/cities')
+    ]);
+
+    if (!catsRes.ok || !citiesRes.ok) {
+        throw new Error(`API: categories ${catsRes.status}, cities ${citiesRes.status}`);
+    }
+
+    categoryOptions = await catsRes.json();
+    cityOptions = await citiesRes.json();
+}
+
+async function init() {
+    renderWho();
+
+    try {
+        // Kategorie i miasta są potrzebne tylko do formularza (Admin, CityAdmin).
+        await Promise.all([loadPlaces(), canEditPlaces ? loadLookups() : null]);
+    } catch (e) {
+        console.error(e);
+        toast('Nie udało się wczytać miejsc. Odśwież stronę.');
+    }
+
+    if (canEditPlaces) renderFormOptions();
+    refreshAll();
+    updateArea(false);
+    fitArea(0);
+
+    const startId = Number(new URLSearchParams(location.search).get('miejsce'));
+    if (places.some(p => p.id === startId)) {
+        setTimeout(() => select(startId), 400);
+    }
+}
+
+init();

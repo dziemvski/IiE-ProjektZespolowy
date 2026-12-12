@@ -9,6 +9,7 @@
      data-username="@Model.UserName"
      data-role="@Model.Role"
      data-city="@Model.ManagedCity"
+     data-city-id="@Model.ManagedCityId"
      data-login-url="@Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Map") })"></div>
 
 <section class="map-area" id="mapArea">
@@ -115,8 +116,7 @@
                             <label>Kategoria<select name="category" id="fCat"></select></label>
                             <label>Województwo<select name="region" id="fRegion"></select></label>
                         </div>
-                        <label id="cityLabel">Miasto<input name="city" maxlength="100"
-                                                           placeholder="np. Pszczyna"></label>
+                        <label id="cityLabel">Miasto<select name="city" id="fCity"></select></label>
                         <label>Opis<textarea name="desc" maxlength="1000" placeholder="Krótki opis miejsca…"></textarea></label>
                         <div class="two">
                             <label>Szerokość (lat)<input name="lat" inputmode="decimal" placeholder="49.98"></label>
