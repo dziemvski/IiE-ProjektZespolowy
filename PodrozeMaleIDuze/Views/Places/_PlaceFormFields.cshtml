@@ -1,0 +1,68 @@
+﻿@model PodrozeMaleIDuze.Models.ViewModels.Places.PlaceFormViewModel
+
+<div asp-validation-summary="ModelOnly"
+     class="place-error"></div>
+
+<div class="place-field">
+    <label asp-for="Name"></label>
+    <input asp-for="Name"
+           maxlength="100"
+           placeholder="np. Pałac Branickich" />
+    <span asp-validation-for="Name"
+          class="place-error"></span>
+</div>
+
+<div class="place-field">
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description"
+              rows="5"
+              maxlength="1000"></textarea>
+    <span asp-validation-for="Description"
+          class="place-error"></span>
+</div>
+
+<div class="place-field">
+    <label asp-for="CityId"></label>
+    <select asp-for="CityId"
+            asp-items="Model.Cities">
+        <option value="">Wybierz miasto</option>
+    </select>
+    <span asp-validation-for="CityId"
+          class="place-error"></span>
+</div>
+
+<div class="place-field">
+    <label asp-for="CategoryId"></label>
+    <select asp-for="CategoryId"
+            asp-items="Model.Categories">
+        <option value="">Wybierz kategorię</option>
+    </select>
+    <span asp-validation-for="CategoryId"
+          class="place-error"></span>
+</div>
+
+<div class="place-coordinates">
+
+    <div class="place-field">
+        <label asp-for="Latitude"></label>
+        <input asp-for="Latitude"
+               type="number"
+               step="any"
+               min="-90"
+               max="90" />
+        <span asp-validation-for="Latitude"
+              class="place-error"></span>
+    </div>
+
+    <div class="place-field">
+        <label asp-for="Longitude"></label>
+        <input asp-for="Longitude"
+               type="number"
+               step="any"
+               min="-180"
+               max="180" />
+        <span asp-validation-for="Longitude"
+              class="place-error"></span>
+    </div>
+
+</div>

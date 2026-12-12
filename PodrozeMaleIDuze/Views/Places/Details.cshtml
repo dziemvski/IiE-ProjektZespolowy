@@ -1,0 +1,123 @@
+﻿@model PodrozeMaleIDuze.Models.ViewModels.Places.PlaceDetailsViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = Model.Name;
+
+    var latitude = Model.Lat.ToString(
+        CultureInfo.InvariantCulture);
+
+    var longitude = Model.Lon.ToString(
+        CultureInfo.InvariantCulture);
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/places.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+}
+<div class="place-container">
+
+    <a asp-controller="Map"
+       asp-action="Index">
+        ← Powrót do mapy
+    </a>
+
+    <h1>@Model.Name</h1>
+
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="place-success">
+            @success
+        </div>
+    }
+
+    @if (ViewData["CanManage"] is true)
+    {
+        <div class="place-actions">
+
+            <a asp-controller="Places"
+               asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="place-button">
+                Edytuj miejsce
+            </a>
+
+            <form asp-controller="Places"
+                  asp-action="Delete"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  onsubmit="return confirm('Czy na pewno chcesz usunąć to miejsce?');">
+
+                <button type="submit"
+                        class="place-button-danger">
+                    Usuń miejsce
+                </button>
+
+            </form>
+
+        </div>
+    }
+
+    <div class="place-meta">
+        <span>@Model.Category</span>
+        <span>@Model.City</span>
+        <span>@Model.Region</span>
+    </div>
+
+    <section>
+        <h2>Opis miejsca</h2>
+
+        @if (string.IsNullOrWhiteSpace(Model.Desc))
+        {
+            <p>Nie dodano jeszcze opisu tego miejsca.</p>
+        }
+        else
+        {
+            <p class="place-description">@Model.Desc</p>
+        }
+    </section>
+
+    <section>
+        <h2>Zdjęcia</h2>
+
+        @if (Model.Images.Count == 0)
+        {
+            <p>Nie dodano jeszcze zdjęć.</p>
+        }
+        else
+        {
+            <div class="place-gallery">
+                @foreach (var image in Model.Images)
+                {
+                    <img src="@Url.Content("~/uploads/" + Uri.EscapeDataString(System.IO.Path.GetFileName(image)))"
+                         alt="@Model.Name"
+                         loading="lazy" />
+                }
+            </div>
+        }
+    </section>
+
+    <section>
+        <h2>Lokalizacja</h2>
+
+        <div id="place-details-map"
+             data-lat="@latitude"
+             data-lon="@longitude"
+             data-name="@Model.Name">
+        </div>
+
+        <p>Współrzędne: @latitude, @longitude</p>
+    </section>
+
+</div>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <script src="~/js/place-details.js"
+            asp-append-version="true"></script>
+}
