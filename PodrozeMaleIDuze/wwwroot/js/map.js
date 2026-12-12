@@ -267,7 +267,7 @@ let activeId = null, firstDrop = true;
 function pinIcon(color, extraClass = '') {
     return L.divIcon({
         className: ('pin ' + extraClass).trim(), iconSize: [24, 34], iconAnchor: [12, 34],
-        html: `<svg viewBox="0 0 24 34"><path class="shape" d="${PIN}" fill="${color}"/><circle cx="12" cy="11.5" r="4.4" fill="#fff"/></svg>`
+        html: `<svg viewBox="0 0 24 34"><path class="shape" d="${PIN}" fill="${color ?? '#B89C9C'}"/><circle cx="12" cy="11.5" r="4.4" fill="#fff"/></svg>`
     });
 }
 
@@ -291,7 +291,7 @@ function renderPins() {
             markers.set(p.id, m);
         } else {
             m.setLatLng([p.lat, p.lon]);
-            m.getElement().querySelector('.shape').setAttribute('fill', CATS[p.category]?.color);
+            m.getElement().querySelector('.shape').setAttribute('fill', CATS[p.category]?.color ?? '#B89C9C');
             m.getElement().title = p.name;
         }
     });
@@ -336,11 +336,34 @@ const ICON = {
 };
 const canManage = p => isAdmin || (isCityAdmin && myCities.includes(p.city));
 
-function select(id) {
+async function loadDetails(p) {
+    if (p.detailsLoaded) return;
+
+    try {
+        const res = await fetch(`/api/places/${p.id}`);
+
+        if (!res.ok) {
+            throw new Error(`GET /api/places/${p.id}: ${res.status}`);
+        }
+
+        const details = await res.json();
+        p.desc = details.desc || 'Brak opisu.';
+        p.images = details.images;
+        p.detailsLoaded = true;
+    } catch (e) {
+        console.error(e);
+        p.desc = 'Nie udało się wczytać opisu.';
+    }
+}
+
+async function select(id) {
     const p = places.find(x => x.id === id);
     if (!p) return;
     activeId = id;
     markActive();
+
+    await loadDetails(p);
+    if (activeId !== id) return;
     const sheet = $('#sheet');
     const fill = () => {
         $('#sheetPhotos').innerHTML = [0, 1, 2].map(i =>
