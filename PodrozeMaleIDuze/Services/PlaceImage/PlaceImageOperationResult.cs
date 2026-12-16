@@ -1,4 +1,4 @@
-using PlaceImageEntity = PodrozeMaleIDuze.Models.Entities.PlaceImage;
+using PodrozeMaleIDuze.Models.ViewModels.Places;
 
 namespace PodrozeMaleIDuze.Services.PlaceImage;
 
@@ -13,4 +13,4 @@ public enum PlaceImageOperationStatus
     UnsupportedFileType
 }
 
-public sealed record PlaceImageOperationResult(PlaceImageOperationStatus Status, PlaceImageEntity? Image = null);
+public sealed record PlaceImageOperationResult(PlaceImageOperationStatus Status, PlaceImageViewModel? Image = null);

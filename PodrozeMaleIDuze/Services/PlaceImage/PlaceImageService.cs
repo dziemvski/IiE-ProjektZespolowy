@@ -1,20 +1,25 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Data;
+using PodrozeMaleIDuze.Models.Entities;
+using PodrozeMaleIDuze.Models.ViewModels.Places;
 using PlaceImageEntity = PodrozeMaleIDuze.Models.Entities.PlaceImage;
 
 namespace PodrozeMaleIDuze.Services.PlaceImage;
 
-public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment environment) : IPlaceImageService
+public class PlaceImageService(
+    AppDbContext dbContext,
+    IWebHostEnvironment environment,
+    UserManager<ApplicationUser> userManager) : IPlaceImageService
 {
     private const long MaxFileSize = 5 * 1024 * 1024;
 
     public async Task<PlaceImageOperationResult> UploadAsync(
         int placeId,
         IFormFile? file,
-        bool isAdmin,
-        int? managedCityId,
+        ClaimsPrincipal user,
         CancellationToken cancellationToken = default)
     {
         var place = await dbContext.Places
@@ -26,7 +31,7 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
         if (place is null)
             return new PlaceImageOperationResult(PlaceImageOperationStatus.PlaceNotFound);
 
-        if (!CanManagePlace(place.CityId, isAdmin, managedCityId))
+        if (!await CanManagePlaceAsync(user, place.CityId))
             return new PlaceImageOperationResult(PlaceImageOperationStatus.Forbidden);
 
         if (file is null || file.Length == 0)
@@ -39,7 +44,7 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
         if (extension is null || !await HasMatchingSignatureAsync(file, file.ContentType, cancellationToken))
             return new PlaceImageOperationResult(PlaceImageOperationStatus.UnsupportedFileType);
 
-        var uploadDirectory = Path.Combine(GetWebRootPath(), "uploads", "places");
+        var uploadDirectory = Path.Combine(GetWebRootPath(), UploadPaths.PlaceImagesFolder);
         Directory.CreateDirectory(uploadDirectory);
 
         var fileName = $"{Guid.NewGuid():N}{extension}";
@@ -53,13 +58,19 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
 
         try
         {
-            await using (var destination = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            await using (var destination =
+                         new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 await file.CopyToAsync(destination, cancellationToken);
 
             dbContext.PlaceImages.Add(image);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new PlaceImageOperationResult(PlaceImageOperationStatus.Success, image);
+            return new PlaceImageOperationResult(PlaceImageOperationStatus.Success, new PlaceImageViewModel
+            {
+                Id = image.Id,
+                Url = UploadPaths.PlaceImageUrl(image.FileName),
+                OriginalName = image.OriginalName
+            });
         }
         catch
         {
@@ -72,8 +83,7 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
 
     public async Task<PlaceImageOperationResult> DeleteAsync(
         int imageId,
-        bool isAdmin,
-        int? managedCityId,
+        ClaimsPrincipal user,
         CancellationToken cancellationToken = default)
     {
         var image = await dbContext.PlaceImages
@@ -83,14 +93,14 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
         if (image is null)
             return new PlaceImageOperationResult(PlaceImageOperationStatus.ImageNotFound);
 
-        if (!CanManagePlace(image.Place.CityId, isAdmin, managedCityId))
+        if (!await CanManagePlaceAsync(user, image.Place.CityId))
             return new PlaceImageOperationResult(PlaceImageOperationStatus.Forbidden);
 
         var safeFileName = Path.GetFileName(image.FileName);
         if (string.IsNullOrWhiteSpace(safeFileName) || safeFileName != image.FileName)
             return new PlaceImageOperationResult(PlaceImageOperationStatus.ImageNotFound);
 
-        var fullPath = Path.Combine(GetWebRootPath(), "uploads", "places", safeFileName);
+        var fullPath = Path.Combine(GetWebRootPath(), UploadPaths.PlaceImagesFolder, safeFileName);
         string? pendingDeletePath = null;
 
         if (File.Exists(fullPath))
@@ -120,8 +130,23 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
 
     private string GetWebRootPath() => environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
 
-    private static bool CanManagePlace(int cityId, bool isAdmin, int? managedCityId) =>
-        isAdmin || managedCityId == cityId;
+    private async Task<bool> CanManagePlaceAsync(ClaimsPrincipal user, int cityId)
+    {
+        if (user.IsInRole(Roles.Admin))
+            return true;
+
+        if (!user.IsInRole(Roles.CityAdmin))
+            return false;
+
+        var userId = userManager.GetUserId(user);
+        var managedCityId = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.ManagedCityId)
+            .FirstOrDefaultAsync();
+
+        return managedCityId == cityId;
+    }
 
     private static string? GetAllowedExtension(string? contentType) => contentType?.ToLowerInvariant() switch
     {
@@ -146,8 +171,8 @@ public class PlaceImageService(AppDbContext dbContext, IWebHostEnvironment envir
             "image/png" => bytesRead >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[]
                 { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
             "image/webp" => bytesRead >= 12 &&
-                             header.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
-                             header.AsSpan(8, 4).SequenceEqual("WEBP"u8),
+                            header.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
+                            header.AsSpan(8, 4).SequenceEqual("WEBP"u8),
             _ => false
         };
     }

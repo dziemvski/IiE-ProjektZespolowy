@@ -7,6 +7,7 @@ const isCityAdmin = role === 'CityAdmin';
 const myCities = isCityAdmin && cfg.city ? [cfg.city] : [];
 const myCityId = isCityAdmin && cfg.cityId ? Number(cfg.cityId) : null;
 const canEditPlaces = isAdmin || isCityAdmin;
+const canSave = role === 'User';                  // zapisane miejsca tylko dla zwykłego użytkownika
 
 const CATS = {
     'Zamki': {color: '#B89C9C', art: 'castle'},
@@ -362,12 +363,12 @@ async function select(id) {
       <div class="actions">
         <button class="btn dark" id="aGallery">${ICON.grid}Pełna galeria</button>
         <a class="btn" href="${gmaps(p)}" target="_blank" rel="noopener">${ICON.ext}Google Maps</a>
-        <button class="btn fav ${favs.has(p.id) ? 'on' : ''}" id="aFav">${ICON.heart}${favs.has(p.id) ? 'Zapisano' : 'Zapisz miejsce'}</button>
+        ${!session || canSave ? `<button class="btn fav ${favs.has(p.id) ? 'on' : ''}" id="aFav">${ICON.heart}${favs.has(p.id) ? 'Zapisano' : 'Zapisz miejsce'}</button>` : ''}
         ${canManage(p) ? `<button class="btn" id="aEdit">${ICON.edit}Edytuj</button><button class="btn danger" id="aDel">${ICON.trash}Usuń</button>` : ''}
       </div>`;
         $('#sheetPhotos').querySelectorAll('button').forEach(b => b.onclick = () => openGallery(p, +b.dataset.i));
         $('#aGallery').onclick = () => openGallery(p, 0);
-        $('#aFav').onclick = () => toggleFav(p.id);
+        if ($('#aFav')) $('#aFav').onclick = () => toggleFav(p.id);
         if ($('#aEdit')) {
             $('#aEdit').onclick = () => openForm(p);
             armDelete($('#aDel'), p, 'Potwierdź usunięcie');
@@ -541,6 +542,11 @@ function renderFavs() {
     if (!session) {
         $('#favCount').textContent = '';
         el.innerHTML = `<p class="empty"><a href="${LOGIN_URL}">Zaloguj się</a>, żeby zapisywać miejsca.</p>`;
+        return;
+    }
+    if (!canSave) {
+        $('#favCount').textContent = '';
+        el.innerHTML = '<p class="empty">Zapisywanie miejsc jest dostępne dla kont użytkowników.</p>';
         return;
     }
     const list = places.filter(p => favs.has(p.id));
@@ -915,7 +921,7 @@ async function loadLookups() {
 }
 
 async function loadSavedIds() {
-    if (!session) return;
+    if (!session || !canSave) return;
     const res = await fetch('/api/saved/ids');
     if (res.ok) favs = new Set(await res.json());
 }

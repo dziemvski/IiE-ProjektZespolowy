@@ -1,11 +1,12 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Services.SavedPlace;
 
 namespace PodrozeMaleIDuze.Controllers;
 
-[Authorize]
+[Authorize(Roles = Roles.User)]
 public class SavedController(ISavedPlaceService savedPlaceService) : Controller
 {
     [HttpGet]
@@ -44,13 +45,15 @@ public class SavedController(ISavedPlaceService savedPlaceService) : Controller
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
-        await savedPlaceService.RemoveAsync(userId, placeId, cancellationToken);
-        return NoContent();
+        return await savedPlaceService.RemoveAsync(userId, placeId, cancellationToken)
+            ? NoContent()
+            : NotFound(new { error = "To miejsce nie jest zapisane." });
     }
 
     [HttpPost("/api/saved/{placeId:int}/visited")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetVisited(int placeId, [FromForm] bool isVisited, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetVisited(int placeId, [FromForm] bool isVisited,
+        CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();

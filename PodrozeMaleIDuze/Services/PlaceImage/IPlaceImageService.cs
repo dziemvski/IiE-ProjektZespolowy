@@ -1,19 +1,12 @@
-using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 
 namespace PodrozeMaleIDuze.Services.PlaceImage;
 
 public interface IPlaceImageService
 {
-    Task<PlaceImageOperationResult> UploadAsync(
-        int placeId,
-        IFormFile? file,
-        bool isAdmin,
-        int? managedCityId,
+    Task<PlaceImageOperationResult> UploadAsync(int placeId, IFormFile? file, ClaimsPrincipal user,
         CancellationToken cancellationToken = default);
 
-    Task<PlaceImageOperationResult> DeleteAsync(
-        int imageId,
-        bool isAdmin,
-        int? managedCityId,
+    Task<PlaceImageOperationResult> DeleteAsync(int imageId, ClaimsPrincipal user,
         CancellationToken cancellationToken = default);
 }

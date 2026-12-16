@@ -1,17 +1,16 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Data;
-using PodrozeMaleIDuze.Models;
 using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Services.AdminUser;
 using PodrozeMaleIDuze.Services.Auth;
 using PodrozeMaleIDuze.Services.Category;
 using PodrozeMaleIDuze.Services.City;
-using PodrozeMaleIDuze.Services.Routing;
-using PodrozeMaleIDuze.Services.Trip;
-using PodrozeMaleIDuze.Services.PlaceImage;
-using PodrozeMaleIDuze.Services.SavedPlace;
 using PodrozeMaleIDuze.Services.Place;
+using PodrozeMaleIDuze.Services.PlaceImage;
+using PodrozeMaleIDuze.Services.Routing;
+using PodrozeMaleIDuze.Services.SavedPlace;
+using PodrozeMaleIDuze.Services.Trip;
 
 var builder = WebApplication.CreateBuilder(args);
 
