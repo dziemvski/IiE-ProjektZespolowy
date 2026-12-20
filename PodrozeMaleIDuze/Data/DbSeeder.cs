@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PodrozeMaleIDuze.Constants;
-using PodrozeMaleIDuze.Models;
+using PodrozeMaleIDuze.Models.Entities;
 
 namespace PodrozeMaleIDuze.Data;
 
@@ -18,6 +18,54 @@ public static class DbSeeder
         await context.Database.MigrateAsync();
         await SeedRolesAsync(roleManager);
         await SeedAdminAsync(userManager, configuration, logger);
+        await SeedCitiesAsync(context);
+        await SeedCityAdminAsync(userManager, context, configuration, logger);
+        await SeedPlacesAsync(context, userManager, configuration, logger);
+    }
+
+    private static async Task SeedCityAdminAsync(UserManager<ApplicationUser> userManager,
+        AppDbContext context, IConfiguration configuration, ILogger logger)
+    {
+        var email = configuration["SeedCityAdmin:Email"];
+        var password = configuration["SeedCityAdmin:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            return;
+
+        var user = await userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FirstName = "Admin",
+                LastName = "Miasta",
+                DateOfBirth = new DateOnly(1995, 1, 1)
+            };
+
+            var createResult = await userManager.CreateAsync(user, password);
+            if (!createResult.Succeeded)
+            {
+                logger.LogWarning("Nie udało się utworzyć testowego admina miasta: {Errors}",
+                    string.Join("; ", createResult.Errors.Select(e => e.Description)));
+                return;
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(user, Roles.CityAdmin))
+            await userManager.AddToRoleAsync(user, Roles.CityAdmin);
+
+        if (user.ManagedCityId is null)
+        {
+            var city = await context.Cities.FirstOrDefaultAsync(c => c.Name == "Białystok");
+            if (city is not null)
+            {
+                user.ManagedCityId = city.Id;
+                await userManager.UpdateAsync(user);
+            }
+        }
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -84,5 +132,75 @@ public static class DbSeeder
             var errors = string.Join("; ", result.Errors.Select(e => e.Description));
             throw new InvalidOperationException($"{message}: {errors}");
         }
+    }
+
+    private static async Task SeedCitiesAsync(AppDbContext context)
+    {
+        if (await context.Cities.AnyAsync())
+            return;
+
+        context.Cities.AddRange(
+            new City { Name = "Białystok", Region = "podlaskie" },
+            new City { Name = "Gdańsk", Region = "pomorskie" },
+            new City { Name = "Kraków", Region = "małopolskie" },
+            new City { Name = "Warszawa", Region = "mazowieckie" },
+            new City { Name = "Wrocław", Region = "dolnośląskie" });
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedPlacesAsync(AppDbContext context, UserManager<ApplicationUser> userManager,
+        IConfiguration configuration, ILogger logger)
+    {
+        if (await context.Places.AnyAsync())
+            return;
+
+        var adminEmail = configuration["SeedAdmin:Email"];
+        var admin = string.IsNullOrWhiteSpace(adminEmail) ? null : await userManager.FindByEmailAsync(adminEmail);
+
+        if (admin is null)
+        {
+            logger.LogWarning("Brak konta administratora - pomijam dodawanie przykładowych miejsc.");
+            return;
+        }
+
+        var categories = (await context.Categories.ToListAsync())
+            .GroupBy(c => c.Name)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var cities = (await context.Cities.ToListAsync())
+            .GroupBy(c => c.Name)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        foreach (var seed in PlaceSeedData.Places)
+        {
+            if (!categories.TryGetValue(seed.Category, out var category))
+            {
+                category = new Category { Name = seed.Category };
+                context.Categories.Add(category);
+                categories[seed.Category] = category;
+            }
+
+            if (!cities.TryGetValue(seed.City, out var city))
+            {
+                city = new City { Name = seed.City, Region = seed.Region };
+                context.Cities.Add(city);
+                cities[seed.City] = city;
+            }
+
+            context.Places.Add(new Place
+            {
+                Name = seed.Name,
+                Description = seed.Description,
+                Latitude = seed.Latitude,
+                Longitude = seed.Longitude,
+                Category = category,
+                City = city,
+                CreatedByUserId = admin.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 }
