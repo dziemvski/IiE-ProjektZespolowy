@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Data;
 using PodrozeMaleIDuze.Models.ViewModels.Saved;
@@ -50,7 +51,15 @@ public class SavedPlaceService(AppDbContext dbContext) : ISavedPlaceService
                 cancellationToken))
         {
             dbContext.SavedPlaces.Add(new SavedPlaceEntity { UserId = userId, PlaceId = placeId });
-            await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // Dwa żądania naraz (np. podwójne kliknięcie): drugie trafia na klucz (UserId, PlaceId),
+                // który już istnieje. Miejsce jest zapisane, więc traktujemy to jako sukces.
+            }
         }
 
         return true;

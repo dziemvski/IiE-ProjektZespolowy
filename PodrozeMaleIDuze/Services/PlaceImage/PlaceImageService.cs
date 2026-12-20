@@ -12,7 +12,8 @@ namespace PodrozeMaleIDuze.Services.PlaceImage;
 public class PlaceImageService(
     AppDbContext dbContext,
     IWebHostEnvironment environment,
-    UserManager<ApplicationUser> userManager) : IPlaceImageService
+    UserManager<ApplicationUser> userManager,
+    ILogger<PlaceImageService> logger) : IPlaceImageService
 {
     private const long MaxFileSize = 5 * 1024 * 1024;
 
@@ -122,10 +123,36 @@ public class PlaceImageService(
             throw;
         }
 
-        if (pendingDeletePath is not null && File.Exists(pendingDeletePath))
-            File.Delete(pendingDeletePath);
+        // Wpis w bazie jest już usunięty, więc błąd przy kasowaniu pliku nie może zwrócić błędu użytkownikowi.
+        if (pendingDeletePath is not null)
+            TryDeleteFile(pendingDeletePath);
 
         return new PlaceImageOperationResult(PlaceImageOperationStatus.Success);
+    }
+
+    public void DeleteFiles(IEnumerable<string> fileNames)
+    {
+        foreach (var fileName in fileNames)
+        {
+            var safeFileName = Path.GetFileName(fileName);
+            if (string.IsNullOrWhiteSpace(safeFileName) || safeFileName != fileName)
+                continue;
+
+            TryDeleteFile(Path.Combine(GetWebRootPath(), UploadPaths.PlaceImagesFolder, safeFileName));
+        }
+    }
+
+    private void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Nie udało się usunąć pliku zdjęcia {Path}", path);
+        }
     }
 
     private string GetWebRootPath() => environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");

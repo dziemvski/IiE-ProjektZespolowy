@@ -35,7 +35,7 @@ public class SavedController(ISavedPlaceService savedPlaceService) : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
         return await savedPlaceService.SaveAsync(userId, placeId, cancellationToken)
-            ? Ok()
+            ? NoContent()
             : NotFound(new { error = "Nie znaleziono miejsca." });
     }
 
@@ -58,7 +58,7 @@ public class SavedController(ISavedPlaceService savedPlaceService) : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
         return await savedPlaceService.SetVisitedAsync(userId, placeId, isVisited, cancellationToken)
-            ? Ok()
+            ? NoContent()
             : NotFound(new { error = "To miejsce nie jest zapisane." });
     }
 }

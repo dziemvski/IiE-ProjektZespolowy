@@ -5,6 +5,7 @@ using PodrozeMaleIDuze.Constants;
 using PodrozeMaleIDuze.Data;
 using PodrozeMaleIDuze.Models.Entities;
 using PodrozeMaleIDuze.Models.ViewModels.Places;
+using PodrozeMaleIDuze.Services.PlaceImage;
 using EntityPlace = PodrozeMaleIDuze.Models.Entities.Place;
 using static PodrozeMaleIDuze.Services.Place.IPlaceService;
 
@@ -12,7 +13,8 @@ namespace PodrozeMaleIDuze.Services.Place;
 
 public class PlaceService(
     AppDbContext context,
-    UserManager<ApplicationUser> userManager) : IPlaceService
+    UserManager<ApplicationUser> userManager,
+    IPlaceImageService placeImageService) : IPlaceService
 {
     // Uprawnienia użytkownika do zarządzania miejscami:
     // Admin – wszystkie miasta, CityAdmin – tylko swoje miasto.
@@ -207,11 +209,20 @@ public class PlaceService(
             return PlaceDeleteResult.Forbidden;
         }
 
+        // Nazwy plików pobieramy przed usunięciem, bo kaskada skasuje wpisy PlaceImages.
+        var imageFileNames = await context.PlaceImages
+            .Where(i => i.PlaceId == id)
+            .Select(i => i.FileName)
+            .ToListAsync();
+
         // Kaskada w AppDbContext usuwa też zdjęcia, zapisy użytkowników,
         // powiązania z trasami i promocje tego miejsca.
         context.Places.Remove(place);
 
         await context.SaveChangesAsync();
+
+        // Pliki kasujemy dopiero po udanym zapisie w bazie.
+        placeImageService.DeleteFiles(imageFileNames);
 
         return PlaceDeleteResult.Success;
     }

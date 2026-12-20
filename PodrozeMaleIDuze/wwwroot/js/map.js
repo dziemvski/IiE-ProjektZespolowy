@@ -685,6 +685,7 @@ async function openForm(p) {
     editingId = p ? p.id : null;
     f.reset();
     $('#formErr').textContent = '';
+    $('#imageErr').textContent = '';
     $('#imageManager').hidden = !p;
     renderPlaceImages(p);
     if (p) {
@@ -729,6 +730,7 @@ function renderPlaceImages(place) {
     }
     list.innerHTML = (place.images || []).map(image => `<div class="image-manager-item"><img src="${esc(image.url)}" alt="${esc(image.originalName || 'Zdjęcie miejsca')}"><span>${esc(image.originalName || 'Zdjęcie')}</span><button type="button" class="tool del-image" data-image-id="${image.id}" aria-label="Usuń zdjęcie">${ICON.trash}</button></div>`).join('') || '<small>To miejsce nie ma jeszcze zdjęć.</small>';
     list.querySelectorAll('.del-image').forEach(button => button.onclick = async () => {
+        $('#imageErr').textContent = '';
         try {
             await api('DELETE', `/api/place-images/${button.dataset.imageId}`);
             place.images = place.images.filter(image => image.id !== +button.dataset.imageId);
@@ -807,10 +809,17 @@ $('#placeForm').addEventListener('submit', async e => {
         const i = places.findIndex(p => p.id === place.id);
         if (i >= 0) places[i] = place; else places.push(place);
 
-        toast(isEdit ? 'Zapisano zmiany' : 'Dodano miejsce');
-        closeForm();
         refreshAll();
         select(place.id);
+
+        if (isEdit) {
+            toast('Zapisano zmiany');
+            closeForm();
+        } else {
+            // Zdjęcia dodaje się do istniejącego miejsca, więc po dodaniu od razu otwieramy jego edycję.
+            toast('Dodano miejsce — możesz teraz dodać zdjęcia');
+            openForm(place);
+        }
     } catch (ex) {
         err.textContent = ex.message;
     } finally {

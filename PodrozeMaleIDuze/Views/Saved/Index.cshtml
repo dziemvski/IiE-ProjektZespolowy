@@ -42,13 +42,14 @@
                         }
                         <div class="saved-card-content">
                             <p class="saved-card-meta">@place.CategoryName <span>·</span> @place.CityName</p>
-                            <h3>@place.Name</h3>
+                            <h3><a class="saved-card-link" href="/Map?miejsce=@place.PlaceId">@place.Name</a></h3>
                             @if (!string.IsNullOrWhiteSpace(place.Description))
                             {
                                 <p class="saved-card-description">@place.Description</p>
                             }
                             <p class="saved-card-date">Zapisano @place.SavedAt.ToLocalTime().ToString("dd.MM.yyyy")</p>
                             <div class="saved-card-actions">
+                                <a class="saved-action" href="/Map?miejsce=@place.PlaceId">Pokaż na mapie</a>
                                 <form method="post" action="/api/saved/@place.PlaceId/visited">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="isVisited" value="true" />
@@ -91,13 +92,14 @@
                         }
                         <div class="saved-card-content">
                             <p class="saved-card-meta">@place.CategoryName <span>·</span> @place.CityName</p>
-                            <h3>@place.Name</h3>
+                            <h3><a class="saved-card-link" href="/Map?miejsce=@place.PlaceId">@place.Name</a></h3>
                             @if (!string.IsNullOrWhiteSpace(place.Description))
                             {
                                 <p class="saved-card-description">@place.Description</p>
                             }
                             <p class="saved-card-date">Odwiedzono @(place.VisitedAt?.ToLocalTime().ToString("dd.MM.yyyy"))</p>
                             <div class="saved-card-actions">
+                                <a class="saved-action" href="/Map?miejsce=@place.PlaceId">Pokaż na mapie</a>
                                 <form method="post" action="/api/saved/@place.PlaceId/visited">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="isVisited" value="false" />

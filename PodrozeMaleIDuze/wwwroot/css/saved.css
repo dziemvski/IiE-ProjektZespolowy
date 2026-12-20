@@ -148,6 +148,14 @@
 }
 
 .saved-action:hover { border-color: #b89c9c; }
+a.saved-action { text-decoration: none; }
+
+.saved-card-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.saved-card-link:hover { text-decoration: underline; }
 .saved-action-remove { color: #9c4a3e; }
 
 .saved-card-visited .saved-card-image {
