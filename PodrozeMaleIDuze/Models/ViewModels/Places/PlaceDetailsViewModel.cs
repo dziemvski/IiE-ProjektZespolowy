@@ -5,5 +5,5 @@ public class PlaceDetailsViewModel : PlaceMarkerViewModel
 {
     public string? Desc { get; set; }
 
-    public List<string> Images { get; set; } = new();
+    public List<PlaceImageViewModel> Images { get; set; } = new();
 }

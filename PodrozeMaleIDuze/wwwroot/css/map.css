@@ -1389,3 +1389,16 @@ body.is-admin .admin {
         transition-duration: .01ms !important;
     }
 }
+
+.image-manager {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.image-manager[hidden] { display: none; }
+.image-manager > label { display: block; margin-bottom: 8px; }
+.image-manager-list { display: grid; gap: 8px; margin-top: 10px; }
+.image-manager-item { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.image-manager-item img { width: 52px; height: 42px; object-fit: cover; border-radius: 6px; }
+.image-manager-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
